@@ -38,6 +38,7 @@ The workshop is structured into five modules. In these modules you will follow a
 - [[Lab 4.2 - Adding Function Calling|Lab 4.2 - Adding Function Calling]]
 - [[Lab 4.3 - Human-in-the-Loop|Lab 4.3 - Human-in-the-Loop]]
 - [[Lab 4.4 - Orchestration|Lab 4.4 - Orchestration]]
+- [[Lab 4.5 - If Time Permits|Lab - If Time Permits]]
 
 ### Module 5: Semantic Kernel in Concert
 - [[Lab 5.1 - Integrating Semantic Kernel into an existing application|Lab 5.1 - Integrating Semantic Kernel into an existing application]]
