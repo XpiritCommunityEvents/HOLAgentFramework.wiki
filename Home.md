@@ -25,7 +25,7 @@ The workshop is structured into five modules. In these modules you will follow a
 - [[Lab 2.1 - Turning Prompts-into-Conversations|Lab 2.1 - Turning Prompts into Conversations]]
 - [[Lab 2.2 - Plugins and Function Calling|Lab 2.2 - Plugins and Function Calling]]
 - [[Lab 2.3 - Model Context Protocol integration|Lab 2.3 - Model Context Protocol integration]]
-
+- [[Lab 2.4 - Structured Responses|Lab 2.4 - Structured Responses]]
 
 ### Module 3: Amplify Performance with Retrieval Augmented Generation
 - [[Lab 3.1 - Adding RAG to your application with a single prompt|Lab 3.1 - Adding RAG to your application with a single prompt]]
