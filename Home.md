@@ -18,25 +18,25 @@ The workshop is structured into five modules. In these modules you will follow a
 - [[Lab 0.3 - Inspecting GloboTicket|Lab 0.3 - Inspecting GloboTicket]]
 
 ### Module 1: Behind the Curtain of AI Models
--[[Lab 1.1 - Prompting and Performance Tuning|Lab 1.1 - Prompting and Performance Tuning]]
--[[Lab 1.2 - Connect to an LLM|Lab 1.2 - Connect-to-an-LLM]]
+- [[Lab 1.1 - Prompting and Performance Tuning|Lab 1.1 - Prompting and Performance Tuning]]
+- [[Lab 1.2 - Connect to an LLM|Lab 1.2 - Connect-to-an-LLM]]
 
 ### Module 2: Backstage with Semantic Kernel
--[[Lab 2.1 - Turning Prompts-into-Conversations|Lab 2.1 - Turning Prompts into Conversations]]
--[[Lab 2.2 - Plugins and Function Calling|Lab 2.2 - Plugins and Function Calling]]
--[[Lab 2.3 - Model Context Protocol integration|Lab 2.3 - Model Context Protocol integration]]
+- [[Lab 2.1 - Turning Prompts-into-Conversations|Lab 2.1 - Turning Prompts into Conversations]]
+- [[Lab 2.2 - Plugins and Function Calling|Lab 2.2 - Plugins and Function Calling]]
+- [[Lab 2.3 - Model Context Protocol integration|Lab 2.3 - Model Context Protocol integration]]
 
 
 ### Module 3: Orchestration of AI Agents
 
 
 ### Module 4: Amplify Performance with Retrieval Augmented Generation
--[[Lab 4.1 - Adding RAG to your application with a single prompt|Lab 4.1 - Adding RAG to your application with a single prompt]]
--[[Lab 4.2 - Ingesting documents into a vector database to allow semantic search|Lab 4.2 - Ingesting documents into a vector database to allow semantic search]]
--[[Lab 4.3 - Deploy on new release created|Lab 4.3 - Deploy on new release created]]
+- [[Lab 4.1 - Adding RAG to your application with a single prompt|Lab 4.1 - Adding RAG to your application with a single prompt]]
+- [[Lab 4.2 - Ingesting documents into a vector database to allow semantic search|Lab 4.2 - Ingesting documents into a vector database to allow semantic search]]
+- [[Lab 4.3 - Deploy on new release created|Lab 4.3 - Deploy on new release created]]
 
 ### Module 5: Semantic Kernel in Concert
--[[Lab 5.1 - Integrating Semantic Kernel into an existing application|Lab 5.1 - Integrating Semantic Kernel into an existing application]]
+- [[Lab 5.1 - Integrating Semantic Kernel into an existing application|Lab 5.1 - Integrating Semantic Kernel into an existing application]]
 
 
 
