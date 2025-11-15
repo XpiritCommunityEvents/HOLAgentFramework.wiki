@@ -10,26 +10,26 @@ Go to `https://github.com/XpiritCommunityEvents/attendee-workshopSK-<your-github
 
 On this page you should find a drop down with `<> Code` on it. Select the **Codespaces** tab.
 
-<img src="./../images/hol0-1.newcodespace.png" width="300" />
+<img src=".//images/hol0-1.newcodespace.png" width="300" />
 
 To have more control over the options you can open the menu by clicking the elipsis at the right of the dialog. Choose `New with options...` from the menu. 
 
-<img src="./../images/hol0-1.newcodespacewithoptions.png" width="300" />
+<img src=".//images/hol0-1.newcodespacewithoptions.png" width="300" />
 
 A new dialog appears that allows you to specify details of your codespace.
 
-<img src="./../images//hol0-newwithoptions.png" width="300" />
+<img src=".//images//hol0-newwithoptions.png" width="300" />
 
 Select "4-core, 8GB RAM" from the last option **Machine type** and change the region to be near to your location if needed. Click **Create codespace** to start the creation of your private development environment in the cloud.
 
 Alternatively you can select one of the existing codespaces if you happen to return and continue work on a previous codespace session. 
 You can get to manage your codespaces in more detail by following the link to **Manage All** in the first screenshot.
 
-<img src="./../images/hol0-1.manage-cs.png" width="300" />
+<img src=".//images/hol0-1.manage-cs.png" width="300" />
 
 You can also remove instances, change the machine type later or export changes inside the codespace to a branch.
 
-<img src="./../images/hol0-1.removecs.png" width="800" />
+<img src=".//images/hol0-1.removecs.png" width="800" />
 
 The Codespace will have all the extensions and tooling you need preinstalled.
 ***
@@ -42,4 +42,4 @@ Visual Studio Code is available for all three platforms Windows, Linux and MacOS
 
 If you have installed Visual Studio Code, you can connect to your Codespace from there. Go to your own repository. Then go to the Code button and open your codespace in VS Code.
 
-<img src="./../images/hol0-1.openincs.png" width="300" />
+<img src=".//images/hol0-1.openincs.png" width="300" />

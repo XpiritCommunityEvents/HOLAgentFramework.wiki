@@ -8,7 +8,7 @@ In this repo you will find all the labs source code for the workshop. Each lab i
 - Navigate to the [Issues](https://github.com/XpiritCommunityEvents/HOLSemanticKernel/issues) section of the source repository.
 - Create a new issue by clicking the `New Issue` button.
 
-<img src="./../images/hol0-1.newissue.png" width="300" />
+<img src="./images/hol0-1.newissue.png" width="300" />
 
 - In the list of available issue templates select the **Signup Participant**
 - Add your name to the title and if you like also add some infomation about yourself in the description field.
@@ -20,7 +20,7 @@ Before you can access the repository you will need to accept the invite that has
 
 There you should see a pending invitation for the XpiritCommunityEvents organization and the repo what was created for you. Accept the invitation to get access to your personal repository.
 
-<img src="./../images/hol0-1.acceptinvite.png" width="600" />
+<img src=".//images/hol0-1.acceptinvite.png" width="600" />
 
 ## Accessing the repository
-Now that you accepted the invitation you can navigate to your personal repository. You can find it `https://github.com/XpiritCommunityEvents/attendee-workshopSK-<your-github-username>`, replacing `<your-github-username>` with your actual GitHub username.
+Now that you accepted the invitation you can navigate to your personal repository. You can find it `https://github.com/XpiritCommunityEvents/attendee-workshopSK-<your-github-username>`, replacing `<your-github-username>` with your actual GitHub username/images
