@@ -30,7 +30,7 @@ The workshop is structured into five modules. In these modules you will follow a
 ### Module 3: Amplify Performance with Retrieval Augmented Generation
 - [[Lab 3.1 - Adding RAG to your application with a single prompt|Lab 3.1 - Adding RAG to your application with a single prompt]]
 - [[Lab 3.2 - Ingesting documents into a vector database to allow semantic search|Lab 3.2 - Ingesting documents into a vector database to allow semantic search]]
-- [[Lab 3.3 - Deploy on new release created|Lab 3.3 - Deploy on new release created]]
+- [[Lab 3.3 - Using the VectorDB for semantic search with KernelMemory|Lab 3.3 - Using the VectorDB for semantic search with KernelMemory]]
 
 
 ### Module 4: Orchestration of AI Agents
