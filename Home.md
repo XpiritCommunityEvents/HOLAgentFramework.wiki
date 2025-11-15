@@ -27,16 +27,17 @@ The workshop is structured into five modules. In these modules you will follow a
 - [[Lab 2.3 - Model Context Protocol integration|Lab 2.3 - Model Context Protocol integration]]
 
 
-### Module 3: Orchestration of AI Agents
-- [[Lab 3.1 - |Lab 3.1 - ]]
-- [[Lab 3.2 - |Lab 3.2 - ]]
-- [[Lab 3.3 - |Lab 3.3 - ]]
+### Module 3: Amplify Performance with Retrieval Augmented Generation
+- [[Lab 3.1 - Adding RAG to your application with a single prompt|Lab 3.1 - Adding RAG to your application with a single prompt]]
+- [[Lab 3.2 - Ingesting documents into a vector database to allow semantic search|Lab 3.2 - Ingesting documents into a vector database to allow semantic search]]
+- [[Lab 3.3 - Deploy on new release created|Lab 3.3 - Deploy on new release created]]
 
 
-### Module 4: Amplify Performance with Retrieval Augmented Generation
-- [[Lab 4.1 - Adding RAG to your application with a single prompt|Lab 4.1 - Adding RAG to your application with a single prompt]]
-- [[Lab 4.2 - Ingesting documents into a vector database to allow semantic search|Lab 4.2 - Ingesting documents into a vector database to allow semantic search]]
-- [[Lab 4.3 - Deploy on new release created|Lab 4.3 - Deploy on new release created]]
+### Module 4: Orchestration of AI Agents
+- [[Lab 4.1 - Using Agents|Lab 4.1 - Using Agents]]
+- [[Lab 4.2 - Adding Function Calling|Lab 4.2 - Adding Function Calling]]
+- [[Lab 4.3 - Human-in-the-Loop|Lab 4.3 - Human-in-the-Loop]]
+- [[Lab 4.4 - Orchestration|Lab 4.4 - Orchestration]]
 
 ### Module 5: Semantic Kernel in Concert
 - [[Lab 5.1 - Integrating Semantic Kernel into an existing application|Lab 5.1 - Integrating Semantic Kernel into an existing application]]
