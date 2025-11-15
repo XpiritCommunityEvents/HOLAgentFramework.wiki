@@ -4,15 +4,17 @@ In this lab, we will integrate Semantic Kernel into a less-than-trivial applicat
 
 For these exercises, we assume that you went through the exercises in modules 1 through 4, where you implemented individual building blocks like setting up Semantic Kernel, adding tools and plugins, implementing RAG and building agents. We are going to reuse that knowledge in this lab.
 
+> 💡 If you want to skip the manual work in this lab and just look at a sample implementation, see the final solution in `exercises/module5/final`. It has a fully implemented `ChatAssistantAgent` and uses [`Wolverine`](https://wolverinefx.net/) for asynchronous handling in the background using messaging.
+
 ## Prerequisites
 
-We have a fully functioning GloboTicket application in this repository for you to work with. The solution is located in the [src/GloboTickte](../../src/GloboTicket) folder. You can open the solution with the Soluction Explorer in VSCode. It contains of 3 projects:
+We have a fully functioning GloboTicket application in this repository for you to work with. The solution is located in the `src/GloboTicket` folder. You can open the solution with the Solution Explorer in VSCode. It contains 3 projects:
 
 - `frontend` - An ASP.NET MVC application containing the UI
 - `catalog` - An ASP.NET WebApi application that serves the available shows, et cetera
 - `ordering` - An ASP.NET WebApi application that handles ticket orders and (fake) payments
 
-A short description and sequence diagram of the application can be found in [GloboTicket DataFlow Diagram](./final/GloboTicket-DataFlow-Diagram.md).
+A short description and sequence diagram of the application can be found in the [GloboTicket DataFlow Diagram document](https://github.com/XpiritCommunityEvents/HOLSemanticKernel/blob/main/src/GloboTicket/GloboTicket-DataFlow-Diagram.md).
 
 The GloboTicket app accesses a SQL Server database via Entity Framework Core. If you are working with this repository from a Dev Container or on GitHub Codespaces, it will automaticall start a SQL Server Docker container with an empty GloboTicket database. You can also start it yourself by running:
 
@@ -27,7 +29,7 @@ We will use Semantic Kernel in the `frontend` app so that we can have a chat int
 - `Services/AI/ChatHub.cs`: a `SignalR` hub used for implementing bi-directional chat between the UI and the LLM
 - `wwwroot/js/chat.js`: client side JavaScript client for the `ChatHub` SignalR hub
 - `Views/Chat/Index.cshtml`: UI for the Chat Assistant
-- `Services/AI/ChatHistoryRepository.cs`: this static class stores `ChatHistory` objects in a simple `Dictionary`. It allows you to keep track of `ChatHistory` for multiple users. The `Dictionary` is indexed by a `sessionId`. We recommend using the SignalR connection ID for the key to store and retrieve a user's `ChatHistory`
+- `Services/AI/AgentThreadRepository.cs`: this static class stores `AgentThread` objects in a simple `ConcurrentDictionary`. It allows you to keep track of `AgentThreads` for multiple users. The `ConcurrentDictionary` is indexed by a `sessionId`. We recommend using the SignalR connection ID for the key to store and retrieve a user's `AgentThread` with associated chat history
 - Configuration: the `frontend/appsettings.json` has an `OpenAI` section that already has the `Endpoint` and `Model` pre-filled. You will need to add the `OpenAI:ApiKey` setting as a .NET User Secret to this project yourself.
 
   > ⚠️ Make sure not to commit any secrets to your Git repo!
@@ -35,6 +37,7 @@ We will use Semantic Kernel in the `frontend` app so that we can have a chat int
 Also, the necessary NuGet packages are already added to the `frontend.csproj` file:
 
 - `Microsoft.SemanticKernel`
+- `Microsoft.SemanticKernel.Agents.Core`
 - `Microsoft.SemanticKernel.Plugins.Core` for `TimePlugin`
 - `ModelContextProtocol`
 
@@ -44,47 +47,76 @@ Now it's up to you to bring all the pieces together, so in the remainder of this
 
 ### Steps
 
-#### Add the Kernel as a DI service
+#### Add the KernelBuilder as a DI service
 
 - Open the `globoticket.sln` solution in the `/src/GloboTicket` folder.
-- First, make the `Kernel` object available for use in the `frontend` app by adding it to the ASP.NET dependency injection container. You can add the kernel with a `Scoped` lifecycle, which creates a new `Kernel` instance for every user request. The `Kernel` is a lightweight resource, so `Scoped` is a well suited lifetime, ensuring user isolation.
+- First, make the `KernelBuilder` object available for use in the `frontend` app by adding it to the ASP.NET dependency injection container. You can add the `KernelBuilder` with a `Scoped` lifecycle, which creates a new instance for every user request. The `Kernel` is a lightweight resource, so `Scoped` is a well suited lifetime, ensuring user isolation.
 
-  💡 Hint: use this overload to add the `Kernel`:
+  💡 Hint: use this overload to add the `KernelBuilder`:
 
   ```csharp
   builder.Services.AddScoped(serviceProvider => {
-    // initialize your Kernel here using the KernelBuilder, use builder.Configuration to read the `OpenAI` settings
+    // initialize your KernelBuilder, use builder.Configuration to read the `OpenAI` settings
   });
   ```
 
-#### Build a simple `ChatAssistant`
+#### Build a `ChatCompletionAgent` that will handle the request
 
-- Implement a new class called `ChatAssistant`, give it a `Handle` method with the following signature `Task Handle(string sessionId, string prompt)`.
-- Make sure that the `ChatAssistant` class gets a `Kernel` object and a `IHubContext<ChatHub>` injected as dependencies. You will need them in the `Handle` method.
-- Implement the `Handle` method to do the following:
-  - Fetch the `ChatHistory` for the current session by using the `ChatHistoryRepository.GetOrCreateHistory()` method - use the `sessionId` parameter as the dictionary key.
-  - Add the user's prompt to the `ChatHistory`.
-  - Resolve an `IChatCompletionService` from the `kernel.Services`.
-  - Invoke the `GetStreamingChatMessageContentsAsync` method on the chat completion service and process the response in a streaming manner.
+- Implement a new class called `ChatAssistant`, give it a method with the following signature `public static ChatCompletionAgent CreateChatAssistantAgent(Kernel kernel)`.
+- Implement the `CreateChatAssistantAgent` method to do the following:
+  - Initialize a `ChatCompletionAgent` with the following instructions:
 
-    💡 Refer to [`module2`](../module2/HOL2-1.md) how to implement a streaming chat
+  ```csharp
+  var instructions = """
+    You are a digital assistant for GloboTicket, a concert ticketing company.
+    You help customers with their ticket purchasing. Tone: warm and friendly, 
+    but to the point. Do not make things up when you don't know the answer. Just
+    tell the user that you don't know the answer based on your knowledge.
+    
+    You can help customer find tickets for concerts, provide information about concert dates, venues, and artists,
 
-  - On every response (part) received, pass it on to the SignalR hub using:
+    Also, you can help customers with transportation options from their hotel to the concert location. Booking hotels is also possible using the available tools.
 
-    ```csharp
-    await hubContext.Clients
-        .Client(sessionId.ToString())
-        .SendAsync("ReceiveMessagePart", response.Content);
-    ```
+    Before you book anything, always ask for confirmation.
+  """;
+  ```
 
-- Add the `ChatAssistant` class to the DI container as  a `Scoped` dependency in the `Program.cs`.
+  - Also make sure that the agent has `KernelArguments` with `FunctionChoiceBehavior.Auto()` so we can let it invoke functions
+  - Return the agent
 
-#### Wire up the `ChatAssistant` in the `ChatHub`
+#### Wire up the `ChatAssistantAgent` in the `ChatHub`
 
-- Open the `ChatHub` and add the `ChatAssistant` class as an injected dependency.
-- Inspect the `SendMessage` method. It already sends 2 messages to the client: `NewResponse` and `ResponseDone`, to mark the start and end of a new LLM response. All you have to do is to invoke your `Handle` method on the `ChatAssistant` dependency.
+- Open the `ChatHub` class
+- Add a constructor dependency of type `IKernelBuilder`:
+
+  ```csharp
+  public class ChatHub(IKernelBuilder kernelBuilder)
+  ```
+
+  This dependency will be injected via the ASP.NET Core dependency injection framework.
+- Inspect the `SendMessage` method. It already sends 2 messages to the client: `NewResponse` and `ResponseDone`, to mark the start and end of a new LLM response.
+- Between these two calls, call the `ChatAssistant.CreateChatAssistantAgent` method to obtain an instance of your agent. Use the `kernelBuilder` dependency to build a `Kernel` instance you can give to `CreateChatAssistantAgent`.
+- Also call `AgentThreadRepository.GetOrCreateThread()` to get a thread associated with the current user session.
 
   💡 You can use `Context.ConnectionId` in the `ChatHub` for the `sessionId` parameter. The `ConnectionId` uniquely identifies the connected client.
+
+- Use `InvokeStreamingAsync` on the agent to get a streaming response and process it in a similar way as in previous labs. Pass the agent's message parts to the connected SignalR client:
+
+  ```csharp
+  var stream = agent.InvokeStreamingAsync(
+      [new ChatMessageContent(AuthorRole.User, request.Message)],
+      thread, cancellationToken: cancellationToken);
+
+  await foreach (var chunk in stream.WithCancellation(cancellationToken))
+  {
+      if (chunk.Message.Content != null)
+      {
+          await hubContext.Clients
+              .Client(request.SessionId)
+              .SendAsync("ReceiveMessagePart", chunk.Message.Content, cancellationToken);
+      }
+  }
+  ```
 
 Run the application, you should now be able to go to the Chat page (button in top right corner) and interact with the LLM.
 
@@ -92,7 +124,7 @@ Run the application, you should now be able to go to the Chat page (button in to
 
 ### Steps
 
-- Using the `ModelContextProtocol`, add a reference to the `catalog` service MCP endpoint. The details are:
+- Using the `ModelContextProtocol`, add a reference from the `frontend` to the `catalog` service's MCP endpoint. The details are:
 
    ```csharp
    var mcpClient = await McpClient.CreateAsync(new HttpClientTransport(
@@ -103,6 +135,9 @@ Run the application, you should now be able to go to the Chat page (button in to
       }));
    var tools = await mcpClient.ListToolsAsync();
    ```
+
+  > 💡 Remember that you can add the `tools` as functions to the `KernelBuilder` during the Depenency Injection setup you added in the previous steps.
+
 - Also add the `TimePlugin` from `Microsoft.SemanticKernel.Plugins.Core` to the kernel so it knows the current date and time.
 
 - See if you can get some information about upcoming concerts in january 2026, or ask for one of the artists in the catalog, e.g. "Elton John".
