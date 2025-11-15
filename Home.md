@@ -28,6 +28,9 @@ The workshop is structured into five modules. In these modules you will follow a
 
 
 ### Module 3: Orchestration of AI Agents
+- [[Lab 3.1 - |Lab 3.1 - ]]
+- [[Lab 3.2 - |Lab 3.2 - ]]
+- [[Lab 3.3 - |Lab 3.3 - ]]
 
 
 ### Module 4: Amplify Performance with Retrieval Augmented Generation
