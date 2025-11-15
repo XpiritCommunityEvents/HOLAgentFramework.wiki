@@ -1,5 +1,3 @@
-# Lab 4.5 - HandOffOrchestration
-
 ## :clock1: If time permits
 
 > :construction: Note that these orchestrations are still work in progress. At the moment the results you see may vary and depend highly on the response you get from the LLM's.
