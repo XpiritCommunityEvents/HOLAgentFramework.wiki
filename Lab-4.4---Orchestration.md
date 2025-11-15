@@ -2,12 +2,13 @@
 
 In this lab, we create an agent orchestration between our previously created `TransportationAgent` and a pre-made `HotelReservationAgent` that we provide for you.
 
-**Goal:** At the end of this lab, you know how to create agent orchestrations using the `Handoff Orchestration` available in `SemanticKernel`. 
+**Goal:** At the end of this lab, you know how to create agent orchestrations using the `Handoff Orchestration` available in `SemanticKernel`.
 
 > 👉🏻 We assume that you completed the hands-on lab 4.4
 If you have not completed lab 4.3, you can use the provided completed lab 4.3 here: `exercises/module4/completed4.3`
 
 ## Steps
+
 1. In the previous lab you created an agent that can find you taxi rides and book them. In the folder `exercises/module4/lab4.4/classes` you will find two other pre-made classes:
 
 - `HotelBookingAgent`: an agent that can find and book hotel rooms
