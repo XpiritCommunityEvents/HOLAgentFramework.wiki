@@ -4,6 +4,12 @@ In this lab you will learn how to build a simple Retrieval-Augmented Generation 
 
 >The code snippets and instructions in this lab are designed to be integrated into the existing console application you created in the previous labs. You can also choose to fully focus on this part of the workshop. For this a starter solution has been created for you in the `exercises/module3/start/`. The code snippets below will build on this starter solution so that we will not overcomplicate samples. Be aware that file paths and namespaces might differ from your previous project.
 
+>💡The labs in this module refer to files in the `exercises/datasets/venue-policies` folder. We refer to them assuming you use the **Debug\Start New Instance** option in the solution explorer. The code then runs in the `bin/debug/net9.0` folder. It then uses the path `../../../../datasets`/. When you use the command `dotnet run` from the terminal, it uses the path in the terminal. This might result in an error. Make sure you update the path. You can also update the code to use this snippet
+```csharp
+var assemblyLocation = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+
+var directory = Path.Combine(assemblyLocation, "../../../../datasets/venue-policies");
+```
 ## Building RAG with a single prompt
 
 ### Steps
