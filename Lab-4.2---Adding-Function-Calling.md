@@ -105,7 +105,7 @@ By doing this, you enable function calling in the agent.
 The agent constructor should now look as follows:
 
 ```csharp
-ChatCompletionAgent agent = new()
+ChatCompletionAgent transportationAgent = new()
 {
     Name = "TransportationAgent",
     Instructions = instructions,
