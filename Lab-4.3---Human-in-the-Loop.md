@@ -21,7 +21,7 @@ This looks as follows:
 
 ```csharp
 var thread = new ChatHistoryAgentThread();
-var agentresult = transportationAgent.InvokeAsync(question, thread);
+var agentResult = transportationAgent.InvokeAsync(question, thread);
 ```
 
 2. We can now use this thread for a second invocation, just like we did with the `ChatHistory` in lab 2. To test this out, we will invoke the agent again after printing the results. After that, we will solicit input from the user.
@@ -83,19 +83,19 @@ This looks as follows:
 
 ```csharp
 var thread = new ChatHistoryAgentThread();
-var agentresult = transportationAgent.InvokeAsync(question, thread);
+var agentResult = transportationAgent.InvokeAsync(question, thread);
 
 Console.WriteLine("******** RESPONSE 1 ***********");
-await PrintResult(agentresult);
+await PrintResult(agentResult);
 
-while (!await IsGoalReached(agentresult))
+while (!await IsGoalReached(agentResult))
 {
     var input = Console.ReadLine();
 
-    agentresult = transportationAgent.InvokeAsync(input, thread);
+    agentResult = transportationAgent.InvokeAsync(input, thread);
 
     Console.WriteLine("******** RESPONSE ***********");
-    await PrintResult(agentresult);
+    await PrintResult(agentResult);
 }
 Console.WriteLine("******** Terminating, goal reached ***********");
 ```
