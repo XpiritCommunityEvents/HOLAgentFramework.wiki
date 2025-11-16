@@ -2,7 +2,7 @@
 
 In this lab, we will introduce Semantic Kernel into your application to make communication with your LLMs more flexible and powerful.
 
-> 💡For your convenience we have added a complete solution for the exercises in module 2. You can find this final solution in the `exercises/module/final` folder
+> 💡For your convenience we have added a complete solution for the exercises in module 2. You can find this final solution in the `exercises/module/final` folder in your repository. We do recommend that you go through the steps yourself for maximum learning effect.
 
 ## Add Semantic Kernel to your application
 
