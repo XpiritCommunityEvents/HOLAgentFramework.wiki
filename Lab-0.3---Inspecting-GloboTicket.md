@@ -33,11 +33,22 @@ docker run -d -p 1433:1433 marcelv/globoticket-default-db
 ```
 
 ### Starting the application
-First we want to open the solution form the solutionexplorer to easily work with the Globoticket application. In the `src\Globoticket` folder you will find a `globoticket.sln` file. Right click this file and select **Open Solution**` from the context menu.
+First we want to open the solution from the **Solution Explorer** to easily work with the `GloboTicket` application. In the `src\GloboTicket` folder you will find a `GloboTicket.sln` file. Right click this file and select **Open Solution**` from the context menu.
 
-In the solution folder you can then start the application. Right click the `catalog` project and select **Debug\Start without Debugging** from the context menu. Do the same for the `ordering` project. Lastly right click the `frontend` project and select **Debug\Start without Debugging** from the context menu.
+From the **Solution Explorer** (see bottom left in your VSCode screen) you can start the application. Right click the `catalog` project and select **Debug\Start without Debugging** from the context menu. Do the same for the `ordering` project. Lastly right click the `frontend` project and select **Debug\Start without Debugging** from the context menu.
+
+> 💡 If you don't see any "Open Solution" menu option, your C# Dev Kit extension is probably not initialized yet. It requires a user account that is associated with an MSDN/Visual Studio license to work with C# .NET applications. Look in the lower left corner of your VSCode window. The user profile icon probably has a notification indicator. You may also have received a notification in the notification tray of VSCode:
+
+<img width="468" height="132" alt="image" src="https://github.com/user-attachments/assets/5786e37d-cc82-404e-b1a9-a105087a32d3" />
+
+> Click the user profile icon and click "Sign in with Microsoft to use C# Dev Kit"
+
+<img width="370" height="260" alt="image" src="https://github.com/user-attachments/assets/fa003c34-c6b4-40b8-82fd-434584419886" />
+
+> Sign in with a user account - probably your company account - that is associated with an MSDN/Visual Studio license. After signing in, you can go back to VSCode and it should activate the C# Dev Kit. The "Open Solution" option should now be available in the context menu. This process is described on the [Visual Studio Code page](https://code.visualstudio.com/docs/csharp/signing-in).
 
 ## Exploring GloboTicket application
+
 The homepage of the GloboTicket webshop shows three available events. 
 
 <img src="https://user-images.githubusercontent.com/5504642/173662881-aa3f96ee-1cea-46a1-9427-6c80745dfbd9.png" width="700" />
