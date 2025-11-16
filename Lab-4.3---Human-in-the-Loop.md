@@ -32,16 +32,16 @@ The code now should look like this:
 
 ```csharp
 var thread = new ChatHistoryAgentThread();
-var agentresult = transportationAgent.InvokeAsync(question, thread);
+var agentResult = transportationAgent.InvokeAsync(question, thread);
 
 Console.WriteLine("******** RESPONSE 1 ***********");
-await PrintResult(agentresult);
+await PrintResult(agentResult);
 
 var input = Console.ReadLine();
-agentresult = transportationAgent.InvokeAsync(input, thread);
+agentResult = transportationAgent.InvokeAsync(input, thread);
 
 Console.WriteLine("******** RESPONSE 2 ***********");
-await PrintResult(agentresult);
+await PrintResult(agentResult);
 
 ```
 
