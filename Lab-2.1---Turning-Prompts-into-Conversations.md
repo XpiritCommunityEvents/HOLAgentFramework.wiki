@@ -25,7 +25,7 @@ In this lab, we will introduce Semantic Kernel into your application to make com
 
     ```csharp
     using Microsoft.SemanticKernel;
-    using Microsoft.SemanticKernel.ChatCompletions;
+    using Microsoft.SemanticKernel.ChatCompletion;
     using Microsoft.Extensions.DependencyInjection;
     ```
 4. Replace the removed code with:
