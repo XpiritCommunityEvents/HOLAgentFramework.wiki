@@ -47,7 +47,7 @@ await PrintResult(agentResult);
 
 3. Improve the instructions to clearly state when the agent has reached its goal. We will define this in the instructions and ask it to provide us with a text marker that is easy to recognize and not common in normal user interaction. That way, we can filter it out when we show this to the user and terminate our conversation if we find the marker.
 
-Change the instructions of the agent to contain the following
+Change the instructions of the transportation agent to contain the following
 
 ```csharp
 var instructions = """
