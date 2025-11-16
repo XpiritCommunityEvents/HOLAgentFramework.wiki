@@ -107,7 +107,7 @@ I stay at the WestIn Seattle and the venue is the Seattle Kraken Stadium.
 The concert starts at 7:30 pm and is November 20th this year. 
 """;
 
-var agent = CreateTransportationAgent(kernel);
+var agent = CreateTransportationAgent(config);
 
 var agentResult = agent.InvokeAsync(question);
 ```
