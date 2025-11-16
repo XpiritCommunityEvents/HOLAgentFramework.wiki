@@ -210,7 +210,7 @@ private async Task<string> GetVenuePolicyFileContents(Kernel kernel, string venu
 
     if (System.IO.File.Exists(fullFileName))
     {
-        using (var file = await File.OpenTextAsync(fullFileName))
+        using (var file = await File.OpenText(fullFileName))
         {
             return await file.ReadToEndAsync();
         }
