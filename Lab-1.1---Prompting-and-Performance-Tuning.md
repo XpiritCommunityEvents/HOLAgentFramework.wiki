@@ -105,7 +105,7 @@ Do not spend too much time here—just get a feel for how these parameters influ
 
 ### Steps
 
-1. Use one venue policy (Markdown) as input.
+1. Use one venue policy (Markdown) as input. You can find these in the `exercises\datasets\venue-policies` folder in your repository. 
 
 2. Generate a short summary:
 

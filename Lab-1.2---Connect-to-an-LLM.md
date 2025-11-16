@@ -119,7 +119,7 @@ In this lab, you will connect your C# application to an LLM through the Azure AI
 
    ```csharp
    using Azure;
-   using Azure.AI.Inference.Chat;
+   using Azure.AI.Inference;
    ```
 
 3. Add the following code in your main program with the following example to send a prompt to the model:
