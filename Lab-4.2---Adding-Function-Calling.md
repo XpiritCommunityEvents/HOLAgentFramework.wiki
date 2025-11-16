@@ -126,7 +126,7 @@ The code fragment should look as follows:
 
 ```csharp
 Console.WriteLine("******** Create the agent ***********");
-var transportationAgent = CreateTransportationAgent(kernel);
+var transportationAgent = CreateTransportationAgent(config);
 transportationAgent.Kernel.ImportPluginFromType<RideInformationSystemService>();
 ```
 

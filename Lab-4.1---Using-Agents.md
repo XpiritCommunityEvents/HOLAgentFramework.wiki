@@ -107,9 +107,9 @@ I stay at the WestIn Seattle and the venue is the Seattle Kraken Stadium.
 The concert starts at 7:30 pm and is November 20th this year. 
 """;
 
-var agent = CreateTransportationAgent(config);
+var transportationAgent = CreateTransportationAgent(config);
 
-var agentResult = agent.InvokeAsync(question);
+var agentResult = transportationAgent.InvokeAsync(question);
 ```
 
 Here you can immediately observe that the return value of the `InvokeAsync` method is a response that contains much more information. It returns `IAsyncEnumerable<AgentResponseItem<ChatMessageContent>>` which is not a response with only `ChatMessageContent`.
