@@ -1,5 +1,5 @@
-# Lab 0.1 - Getting Started with the Semantic Kernel Workshop
-In this lab you are going to setup your working environment for the Semantic Kernel workshop. We will start by provisioning a GitHub Repository for you with everyting you need to get started.
+# Lab 0.1 - Getting Started with the Agent Framework Workshop
+In this lab you are going to setup your working environment for the Agent Framework workshop. We will start by provisioning a GitHub Repository for you with everyting you need to get started.
 
 In this repo you will find all the labs source code for the workshop. Each lab is described in a separate markdown file. You can follow the instructions in these files to complete the labs.
 

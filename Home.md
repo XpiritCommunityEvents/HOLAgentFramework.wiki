@@ -13,7 +13,7 @@ Welcome! This file helps you (the workshop participant) to quickly understand th
 The workshop is structured into five modules. In these modules you will follow a mix of theory and hands-on labs.
 
 ### Module 0: Workshop Introduction and Prerequisites
-- [[Lab 0.1 - Getting started with the semantic kernel workshop|Lab 0.1 - Getting started with the semantic kernel workshop]]
+- [[Lab 0.1 - Getting started with the Agent Framework workshop|Lab 0.1 - Getting started with the Agent Framework workshop]]
 - [[Lab 0.2 - Preparing your machine|Lab 0.2 - Preparing your machine]]
 - [[Lab 0.3 - Inspecting GloboTicket|Lab 0.3 - Inspecting GloboTicket]]
 

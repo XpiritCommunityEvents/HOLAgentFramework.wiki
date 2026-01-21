@@ -6,7 +6,7 @@ The labs are designed to be run in your browser, using GitHub Codespaces. We run
 # Running from GitHub Codespaces
 You can use GitHub Codespaces to run your development machine from the cloud. This way you do not have to setup anything on your development machine other than a modern browser. 
 
-Go to `https://github.com/XpiritCommunityEvents/attendee-workshopSK-<your-github-username>`, replacing `<your-github-username>` to find your repository for the Semantic Kernel workshop. From now on, all the labs will be done in this repository.
+Go to `https://github.com/XpiritCommunityEvents/attendee-workshopSK-<your-github-username>`, replacing `<your-github-username>` to find your repository for the Agent Framework workshop. From now on, all the labs will be done in this repository.
 
 On this page you should find a drop down with `<> Code` on it. Select the **Codespaces** tab.
 
