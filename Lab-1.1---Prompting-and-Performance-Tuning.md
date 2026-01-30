@@ -95,7 +95,7 @@ This Lab is designed to let you experiment with prompts, model settings and diff
 
 >Reflect: Do you notice differences in creativity or relevance with different settings? Which combinations worked best for your prompt?
 
-Do not spend too much time here—just get a feel for how these parameters influence output. In the newer models you can not influence the output that much with these parameters. With Semantic Kernel we can still send these parameters so it is good to know that they exist. But in most cases you will get good results with the default settings.
+Do not spend too much time here—just get a feel for how these parameters influence output. In the newer models you can not influence the output that much with these parameters. With Agent Framework we can still send these parameters so it is good to know that they exist. But in most cases you will get good results with the default settings.
 
 ---
 
