@@ -23,4 +23,4 @@ There you should see a pending invitation for the XpiritCommunityEvents organiza
 <img src=".//images/hol0-1.acceptinvite.png" width="600" />
 
 ## Accessing the repository
-Now that you accepted the invitation you can navigate to your personal repository. You can find it `https://github.com/XpiritCommunityEvents/attendee-workshopSK-<your-github-username>`, replacing `<your-github-username>` with your actual GitHub username/images
+Now that you accepted the invitation you can navigate to your personal repository. You can find it `https://github.com/XpiritCommunityEvents/attendee-workshopAF-<your-github-username>`, replacing `<your-github-username>` with your actual GitHub username/images

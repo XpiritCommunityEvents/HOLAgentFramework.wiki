@@ -80,8 +80,8 @@ The [`ModelContextProtocol` package](https://www.nuget.org/packages/ModelContext
 
   The LLM is now aware of the GitHub MCP server and can invoke it to solve a user question.
 
-  - Start your application and ask the LLM to list the issues in your repository, named `XpiritCommunityEvents/attendee-workshopSK-<your GitHub handle>` repo. It should list the issues from GitHub.
-  - Ask it to create a new issue in the `XpiritCommunityEvents/attendee-workshopSK-<your GitHub handle>` repo, give it a title and a description and tell it to add no labels and no assignees. It should respond with the URL to the newly created issue.
+  - Start your application and ask the LLM to list the issues in your repository, named `XpiritCommunityEvents/attendee-workshopAF-<your GitHub handle>` repo. It should list the issues from GitHub.
+  - Ask it to create a new issue in the `XpiritCommunityEvents/attendee-workshopAF-<your GitHub handle>` repo, give it a title and a description and tell it to add no labels and no assignees. It should respond with the URL to the newly created issue.
 
 This shows how easy it is to integrate any MCP with LLMs. As long as you have your authentication set up, and the MCP Server is reachable from where your application runs, the LLM can issue a `tool_call` response, which it routed to the MCP through Agent Framework.
 
