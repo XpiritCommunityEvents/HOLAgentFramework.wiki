@@ -45,6 +45,6 @@ You are going to let the LLM respond with artist suggestions in JSON format.
 
 The JSON response can be deserialized, for example with `System.Text.Json` so you can process it in a typed manner.
 
-Response formats are very useful for very specific prompts that you want to process automatically. They are less suitable for user chats that require more human readable text. Semantic Kernel helps you mix and match these scenarios.
+Response formats are very useful for very specific prompts that you want to process automatically. They are less suitable for user chats that require more human readable text. Agent Framework helps you mix and match these scenarios.
 
 This concludes lab 2.4.

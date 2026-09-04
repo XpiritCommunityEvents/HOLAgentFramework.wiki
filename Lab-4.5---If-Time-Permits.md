@@ -5,7 +5,7 @@ Try experimenting with a few diffrent models by making changes to the `appsettin
 
 ### Create an agent orchestration using HandOffOrchestration
 
-Instead of creating our own orchestration by passing the `AgentThread` to various agents and waiting for their completions, we now are going to use a standard Semantic Kernel Orchestration.
+Instead of creating our own orchestration by passing the `AgentThread` to various agents and waiting for their completions, we now are going to use a standard Agent Framework Orchestration.
 
 Since we need human interaction to ensure bookings are done only with consent of the user, we are going to use the `HandOffOrchestration`
 

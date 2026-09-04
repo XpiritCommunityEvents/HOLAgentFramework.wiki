@@ -43,9 +43,9 @@ The plugin we are going to create here is a simple hard coded random code genera
     using Microsoft.SemanticKernel;
     ```
 
-We have now marked the `GetDiscountCode` method as a `KernelFunction` to be used by Semantic Kernel. Notice the label `"get_discount_code"` we gave it. This will be the name of the method that the LLM will refer to. Let's call it in our application:
+We have now marked the `GetDiscountCode` method as a `KernelFunction` to be used by Agent Framework. Notice the label `"get_discount_code"` we gave it. This will be the name of the method that the LLM will refer to. Let's call it in our application:
 
-4. Register the plugin with the Semantic Kernel by adding the following line _just after_ the call to `kernelBuilder.Build()`:
+4. Register the plugin with the Agent Framework by adding the following line _just after_ the call to `kernelBuilder.Build()`:
 
     ```csharp
     var kernel = kernelBuilder.Build();
@@ -75,7 +75,7 @@ We have now marked the `GetDiscountCode` method as a `KernelFunction` to be used
 
 ## Make the plugin discoverable for the LLM
 
-We now know how to register a plugin with the Semantic Kernel and how to invoke it manually. But the most powerful way to use plugins is to let the LLM invoke the kernel function itself automatically. Let's make this possible.
+We now know how to register a plugin with the Agent Framework and how to invoke it manually. But the most powerful way to use plugins is to let the LLM invoke the kernel function itself automatically. Let's make this possible.
 
 We need to add a bit more information to the plugin to make it discoverable for the LLM.
 
@@ -95,7 +95,7 @@ We need to add a bit more information to the plugin to make it discoverable for 
 
     This gives context and meaning to the plugin's `GetDiscountCode` method, which makes it possible for the LLM to know it can use this method for generating a discount code.
 
-3. Instruct the Semantic Kernel to automatically invoke functions by adding a property to the prompt execution settings:
+3. Instruct the Agent Framework to automatically invoke functions by adding a property to the prompt execution settings:
 
     ```csharp
     var executionSettings = new OpenAIPromptExecutionSettings
@@ -119,7 +119,7 @@ We need to add a bit more information to the plugin to make it discoverable for 
 
 Let's say we don't want to give out any discounts to anonymous users. We don't have any user management built into this application, but let's only give discounts to users who tell the LLM their name.
 
-We can use a _Function Invocation Filter_ to intercept the function call and inspect input and output of kernel functions. This way we can prevent unwanted information from being added to the conversation. A Function Invocation Filter is plugged into the call chain of the Semantic Kernel, just like middleware in an ASP.NET request pipeline. This allows you to perform any check or action _before_ and _after_ the function is invoked.
+We can use a _Function Invocation Filter_ to intercept the function call and inspect input and output of kernel functions. This way we can prevent unwanted information from being added to the conversation. A Function Invocation Filter is plugged into the call chain of the Agent Framework, just like middleware in an ASP.NET request pipeline. This allows you to perform any check or action _before_ and _after_ the function is invoked.
 
 ### Steps
 
@@ -161,7 +161,7 @@ We can use a _Function Invocation Filter_ to intercept the function call and ins
 
     A Function Invocation Filter is executed for any function call, so if you want to filter for a specific function, you need to inspect the `context.Function.Name` like in the sample above. When the `userName` is `"guest"`, we short cut the call by returning a string telling that discounts for anonymous users are not allowed.
 
-4. Register the filter with the Semantic Kernel just like we did with the plugin. In your `Program.cs`, add the following line just before the call to `kernelBuilder.Build()`:
+4. Register the filter with the Agent Framework just like we did with the plugin. In your `Program.cs`, add the following line just before the call to `kernelBuilder.Build()`:
 
     ```csharp
     kernelBuilder.Services.AddTransient<IFunctionInvocationFilter, AnonymousUserFilter>();

@@ -1,12 +1,12 @@
 # Lab 2.1 - Turning Prompts into Conversations
 
-In this lab, we will introduce Semantic Kernel into your application to make communication with your LLMs more flexible and powerful.
+In this lab, we will introduce Agent Framework into your application to make communication with your LLMs more flexible and powerful.
 
 > 💡For your convenience we have added a complete solution for the exercises in module 2. You can find this final solution in the `exercises/module/final` folder in your repository. We do recommend that you go through the steps yourself for maximum learning effect.
 
-## Add Semantic Kernel to your application
+## Add Agent Framework to your application
 
-**Goal:** Add the necessary dependencies and initialization code for using Semantic Kernel to your application.
+**Goal:** Add the necessary dependencies and initialization code for using Agent Framework to your application.
 
 > 👉🏻 We assume that you continue to work in the application in `main/src/HolSemanticKernel`.
 
@@ -18,9 +18,9 @@ In this lab, we will introduce Semantic Kernel into your application to make com
     dotnet add package Microsoft.SemanticKernel
     ```
 
-    This adds the base package for using Semantic Kernel.
+    This adds the base package for using Agent Framework.
 
-2. We're not going to call the model endpoint directly, but we're going to do this through Semantic Kernel. Leave the code for reading the API token from user secrets in your code, but remove the rest of the code added in the previous lab that works with the `ChatCompletionsClient`.
+2. We're not going to call the model endpoint directly, but we're going to do this through Agent Framework. Leave the code for reading the API token from user secrets in your code, but remove the rest of the code added in the previous lab that works with the `ChatCompletionsClient`.
 3. Add the following `using` statements to the top of the `Program.cs`:
 
     ```csharp
@@ -38,7 +38,7 @@ In this lab, we will introduce Semantic Kernel into your application to make com
     var kernel = kernelBuilder.Build();
     ```
 
-    We now have an instance of the Semantic Kernel to interact with.
+    We now have an instance of the Agent Framework to interact with.
 
 ## Build a simple chat client
 
@@ -113,7 +113,7 @@ Your chat app is not very useful yet. As you have noticed, the LLM does not reme
 
     Inspect the code. We are using the `chatHistory` object here to keep track of the conversation. Every prompt is added as a _user message_ to the list and we're supplying this history to the `GetChatMessageContentsAsync` method.
 
-    Semantic Kernel will also add every response from the LLM to this `chatHistory` object as an _assistant message_. This way you can build a full conversation history where you can see who said what.
+    Agent Framework will also add every response from the LLM to this `chatHistory` object as an _assistant message_. This way you can build a full conversation history where you can see who said what.
 
 4. Run the application and retry a conversation with the LLM where you refer to something you said earlier. Does this feel more like a real conversation?
 

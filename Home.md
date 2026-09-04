@@ -1,11 +1,11 @@
-# Unlock the Potential of AI in Your Applications with Semantic Kernel
+# Unlock the Potential of AI in Your Applications with Agent Framework
 
 <img src="images/vslive2025.png" alt="VSLive 2025" width="400"/>
 
 ## Welcome! 🎉 
-Welcome to the lab section of the "Unlock the Potential of AI in Your Applications with Semantic Kernel" workshop, led by [Marcel de Vries](https://github.com/vriesmarcel), [Roy Cornelissen](https://github.com/roycornelissen) and [René van Osnabrugge](https://github.com/renevanosnabrugge)
+Welcome to the lab section of the "Unlock the Potential of AI in Your Applications with Agent Framework" workshop, led by [Marcel de Vries](https://github.com/vriesmarcel), [Roy Cornelissen](https://github.com/roycornelissen) and [René van Osnabrugge](https://github.com/renevanosnabrugge)
 
-In this repository and Wiki, you will find everything you need to participate in and explore the Hands-On Labs that we have created for you. So, join us for a full-day hands-on workshop exploring the exciting world of AI and Semantic Kernel.
+In this repository and Wiki, you will find everything you need to participate in and explore the Hands-On Labs that we have created for you. So, join us for a full-day hands-on workshop exploring the exciting world of AI and Agent Framework.
 
 ## 🔖 Table of Contents
 Welcome! This file helps you (the workshop participant) to quickly understand the repository layout and find the exercises, starters, and final solutions used during the workshop.
@@ -21,7 +21,7 @@ The workshop is structured into five modules. In these modules you will follow a
 - [[Lab 1.1 - Prompting and Performance Tuning|Lab 1.1 - Prompting and Performance Tuning]]
 - [[Lab 1.2 - Connect to an LLM|Lab 1.2 - Connect-to-an-LLM]]
 
-### Module 2: Backstage with Semantic Kernel
+### Module 2: Backstage with Agent Framework
 - [[Lab 2.1 - Turning Prompts-into-Conversations|Lab 2.1 - Turning Prompts into Conversations]]
 - [[Lab 2.2 - Plugins and Function Calling|Lab 2.2 - Plugins and Function Calling]]
 - [[Lab 2.3 - Model Context Protocol integration|Lab 2.3 - Model Context Protocol integration]]
@@ -40,10 +40,8 @@ The workshop is structured into five modules. In these modules you will follow a
 - [[Lab 4.4 - Orchestration|Lab 4.4 - Orchestration]]
 - [[Lab 4.5 - If Time Permits|Lab 4.5 - If Time Permits]]
 
-### Module 5: Semantic Kernel in Concert
-- [[Lab 5.1 - Integrating Semantic Kernel into an existing application|Lab 5.1 - Integrating Semantic Kernel into an existing application]]
-
-
+### Module 5: Agent Framework in Concert
+- [[Lab 5.1 - Integrating Agent Framework into an existing application|Lab 5.1 - Integrating Agent Framework into an existing application]]
 
 ## Code and Folder Structure
 The repository has been created for you as a participant in the workshop. The repostiory contains the following folders. 

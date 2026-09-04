@@ -1,6 +1,6 @@
 # Lab 2.3 - Model Context Protocol integration
 
-Model Context Protocol (MCP) servers can easily be integrated into Semantic Kernel so that they can also become an available tool for your LLM. This lab focuses on integrating an the GitHub MCP server with Semantic Kernel.
+Model Context Protocol (MCP) servers can easily be integrated into Agent Framework so that they can also become an available tool for your LLM. This lab focuses on integrating an the GitHub MCP server with Agent Framework.
 
 ## Setup authentication
 
@@ -32,7 +32,7 @@ GloboTicket wants to use GitHub issues for customer requests. We will integrate 
 
 ## Integrate the `ModelContextProtocol` package
 
-The [`ModelContextProtocol` package](https://www.nuget.org/packages/ModelContextProtocol) is a library for developing and integrating MCP Servers in .NET applications. We will use it to integrate the GitHub MCP server with Semantic Kernel.
+The [`ModelContextProtocol` package](https://www.nuget.org/packages/ModelContextProtocol) is a library for developing and integrating MCP Servers in .NET applications. We will use it to integrate the GitHub MCP server with Agent Framework.
 
 - Install the `ModelContextProtocol` NuGet package into your application:
 
@@ -63,7 +63,7 @@ The [`ModelContextProtocol` package](https://www.nuget.org/packages/ModelContext
 
   We now have an instance of `McpClient` which can call services using the MCP protocol. The sample uses the public GitHub MCP endpoint, and leverages the `GitHubToken` variable you added to the .NET User Secrets in the previous steps.
 
-  In order to make the `McpClient` usable in Semantic Kernel, we have to transform it into a plugin. Every tool that the MCP Server exposes can be made available as callable functions with the following code:
+  In order to make the `McpClient` usable in Agent Framework, we have to transform it into a plugin. Every tool that the MCP Server exposes can be made available as callable functions with the following code:
 
   ```csharp
   var tools = await mcpClient.ListToolsAsync();
@@ -83,6 +83,6 @@ The [`ModelContextProtocol` package](https://www.nuget.org/packages/ModelContext
   - Start your application and ask the LLM to list the issues in your repository, named `XpiritCommunityEvents/attendee-workshopSK-<your GitHub handle>` repo. It should list the issues from GitHub.
   - Ask it to create a new issue in the `XpiritCommunityEvents/attendee-workshopSK-<your GitHub handle>` repo, give it a title and a description and tell it to add no labels and no assignees. It should respond with the URL to the newly created issue.
 
-This shows how easy it is to integrate any MCP with LLMs. As long as you have your authentication set up, and the MCP Server is reachable from where your application runs, the LLM can issue a `tool_call` response, which it routed to the MCP through Semantic Kernel.
+This shows how easy it is to integrate any MCP with LLMs. As long as you have your authentication set up, and the MCP Server is reachable from where your application runs, the LLM can issue a `tool_call` response, which it routed to the MCP through Agent Framework.
 
 This concludes lab 2.3.

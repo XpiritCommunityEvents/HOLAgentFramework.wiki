@@ -1,8 +1,8 @@
-# Lab 5.1 - Integrating Semantic Kernel into an existing application
+# Lab 5.1 - Integrating Agent Framework into an existing application
 
-In this lab, we will integrate Semantic Kernel into a less-than-trivial application: GloboTicket. This is to give you a better sense of how everything comes together in real life scenario.
+In this lab, we will integrate Agent Framework into a less-than-trivial application: GloboTicket. This is to give you a better sense of how everything comes together in real life scenario.
 
-For these exercises, we assume that you went through the exercises in modules 1 through 4, where you implemented individual building blocks like setting up Semantic Kernel, adding tools and plugins, implementing RAG and building agents. We are going to reuse that knowledge in this lab.
+For these exercises, we assume that you went through the exercises in modules 1 through 4, where you implemented individual building blocks like setting up Agent Framework, adding tools and plugins, implementing RAG and building agents. We are going to reuse that knowledge in this lab.
 
 > 💡 If you want to skip the manual work in this lab and just look at a sample implementation, see the final solution in `exercises/module5/final`. It has a fully implemented `ChatAssistantAgent` and uses [`Wolverine`](https://wolverinefx.net/) for asynchronous handling in the background using messaging.
 
@@ -24,7 +24,7 @@ docker run -d -p 1433:1433 marcelv/globoticket-default-db
 
 Upon startup of the `catalog` service, the database will be populated with sample data automatically. The `catalog` service also has an MCP endpoint for finding events in the catalog. You can inspect how this is set up in the `catalog`'s `Program.cs` and `MCP/CatalogTool.cs`. It uses the same `ModelContextProtocol` package you used in [Lab 2.3](../module2/HOL2-3.md), which can also be used to implement and expose an MCP server in ASP.NET Core.
 
-We will use Semantic Kernel in the `frontend` app so that we can have a chat interface with the user. For your convenience, so you can focus on Semantic Kernel integration, we have some building blocks available for you:
+We will use Agent Framework in the `frontend` app so that we can have a chat interface with the user. For your convenience, so you can focus on Agent Framework integration, we have some building blocks available for you:
 
 - `Services/AI/ChatHub.cs`: a `SignalR` hub used for implementing bi-directional chat between the UI and the LLM
 - `wwwroot/js/chat.js`: client side JavaScript client for the `ChatHub` SignalR hub
