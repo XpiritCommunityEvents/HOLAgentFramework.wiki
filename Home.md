@@ -1,6 +1,6 @@
 # Unlock the Potential of AI in Your Applications with Agent Framework
 
-<img src="images/vslive2025.png" alt="VSLive 2025" width="400"/>
+<img src="images/vslive2026.jpg" alt="VSLive 2026" width="400"/>
 
 ## Welcome! 🎉 
 Welcome to the lab section of the "Unlock the Potential of AI in Your Applications with Agent Framework" workshop, led by [Marcel de Vries](https://github.com/vriesmarcel), [Roy Cornelissen](https://github.com/roycornelissen) and [René van Osnabrugge](https://github.com/renevanosnabrugge)
