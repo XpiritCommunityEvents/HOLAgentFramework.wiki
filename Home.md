@@ -46,7 +46,7 @@ The workshop is organized into six numbered modules, starting with Module 0. You
 
 Bonus:
 
-- [[Lab 5.2 - Add AG-UI and CopilotKit Chat|Add AG-UI and CopilotKit Chat]]
+- [[Lab 5.2 - Add AG-UI and CopilotKit Chat|Lab 5.2 - Add AG-UI and CopilotKit Chat]]
 
 ## Code and Folder Structure
 
