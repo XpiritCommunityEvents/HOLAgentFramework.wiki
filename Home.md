@@ -44,6 +44,10 @@ The workshop is organized into six numbered modules, starting with Module 0. You
 
 - [[Lab 5.1 - Integrating Agent Framework into an existing application|Lab 5.1 - Integrating Agent Framework into an existing application]]
 
+Bonus:
+
+- [[Lab 5.2 - Add AG-UI and CopilotKit Chat|Add AG-UI and CopilotKit Chat]]
+
 ## Code and Folder Structure
 
 The repository contains the workshop application, exercises, reference implementations, and instructor demos:
