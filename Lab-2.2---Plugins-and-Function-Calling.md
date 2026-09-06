@@ -1,283 +1,344 @@
-# Lab 2.2 - Plugins & Function Calling
+# Lab 2.2 - Tools and Function Calling
 
-In this lab, we will implement a simple plugin that generates a random discount code when the user asks for it. First, we are going to invoke it manually, and then we will let the LLM automatically invoke it.
+In this lab, we will give the GloboTicket assistant a .NET function that generates discount codes. Agent Framework calls these functions **tools**. We will also protect the tool with function middleware, add reusable instructions as an Agent Skill, and require approval for a sensitive tool call.
 
-The plugin we are going to create here is a simple hard coded random code generator. We will make a more sophisticated plugin that accesses the GloboTicket database later today.
+The discount generator is deliberately simple. Later today, we will connect the assistant to the real GloboTicket application.
 
-> 💡 If you want to step through your program in the debugger, set a breakpoint and run your application by right-clicking on the project in the **Solution Explorer** and choosing **Debug > Start New Instance**.
+> 💡 If you want to step through your program, set a breakpoint and run it by right-clicking the project in **Solution Explorer** and choosing **Debug > Start New Instance**.
 
-## Implement a GloboTicket discount plugin
+## Implement a GloboTicket discount tool
 
 ### Steps
 
-1. In your project, create a new file named `DiscountPlugin.cs`. Implement the plugin as follows:
+1. Create `UserSessionContext.cs` in the `HolAgentFramework` project:
 
     ```csharp
-    namespace HOLSemanticKernel;
+    namespace HolAgentFramework;
 
-    public class DiscountPlugin()
+    public sealed record UserSessionContext(string? UserId)
     {
-        public string GetDiscountCode(string userName = "guest")
+        public bool IsAuthenticated => !string.IsNullOrWhiteSpace(UserId);
+    }
+    ```
+
+    In a real application this value would come from its authentication system. For this console exercise, we will read a test user ID from configuration.
+
+2. Add an `Application` section to `appsettings.json`:
+
+    ```json
+    {
+      "OpenAI": {
+        "Model": "gpt-4o",
+        "Endpoint": "https://[[foundryname]].openai.azure.com/openai/v1"
+      },
+      "Application": {
+        "UserId": ""
+      }
+    }
+    ```
+
+3. Create `DiscountTools.cs`:
+
+    ```csharp
+    using System.ComponentModel;
+
+    namespace HolAgentFramework;
+
+    public sealed class DiscountTools(UserSessionContext userContext)
+    {
+        public const string ToolName = "get_globoticket_discount_code";
+
+        [Description("Generate a GloboTicket discount code for the signed-in user.")]
+        public string GetDiscountCode()
         {
-            var prefix = userName.ToUpper().Substring(0, Math.Min(4, userName.Length));
+            // Anonymous calls never reach the tool because middleware blocks them.
+            var userName = userContext.UserId!;
+            var prefix = userName[..Math.Min(4, userName.Length)].ToUpperInvariant();
             var code = $"{prefix}{Random.Shared.Next(1000, 9999)}";
-            return $"Here’s your GloboTicket code: GLOBO-{code}";
+            return $"Here's your GloboTicket code: GLOBO-{code}";
         }
     }
     ```
 
-    As you can see it is just a plain C# class with a simple method that returns a `string` value.
+    This is an ordinary C# method. The `Description` attribute and the explicit tool name explain its purpose to the model; no framework-specific attribute or plugin import is needed. Note that it uses constructor injection of the `UserSessionContext` to determine whether the user is signed-in.
 
-2. To make the plugin usable by the LLM, we have to mark it with some metadata. Add the following attribute to the `GetDiscountCode` method:
+4. Add the project namespace at the top of `Program.cs`:
 
     ```csharp
-    [KernelFunction("get_discount_code")]
-    public string GetDiscountCode(string userName = "guest")
+    using HolAgentFramework;
+    ```
+
+5. After creating `chatClient`, create the fake user context and turn the method into an `AITool`:
+
+    ```csharp
+    var userContext = new UserSessionContext(configuration["Application:UserId"]?.Trim());
+    var discountTools = new DiscountTools(userContext);
+
+    List<AITool> tools =
+    [
+        AIFunctionFactory.Create(
+            discountTools.GetDiscountCode,
+            DiscountTools.ToolName,
+            "Generate a GloboTicket discount code for the signed-in user.")
+    ];
+    ```
+
+6. Add the tools to the `ChatOptions` used to create the agent:
+
+    ```csharp
+    ChatOptions = new ChatOptions
     {
-        //... rest of the code
-    ```
-
-3. Bring in the necessary namespace for this attributes at the top of the file:
-
-    ```csharp
-    using Microsoft.SemanticKernel;
-    ```
-
-We have now marked the `GetDiscountCode` method as a `KernelFunction` to be used by Agent Framework. Notice the label `"get_discount_code"` we gave it. This will be the name of the method that the LLM will refer to. Let's call it in our application:
-
-4. Register the plugin with the Agent Framework by adding the following line _just after_ the call to `kernelBuilder.Build()`:
-
-    ```csharp
-    var kernel = kernelBuilder.Build();
-
-    kernel.ImportPluginFromType<DiscountPlugin>(); // <-- add this
-    ```
-
-5. To call the plugin, add the following code to the chat loop in your application, just after reading the prompt from the console:
-
-    ```csharp
-    var prompt = Console.ReadLine();
-
-    if (prompt!.Contains("discount"))
-    {
-        var arguments = new KernelArguments { ["userName"] = "guest" };
-        var discount = await kernel.InvokeAsync<string>(
-            nameof(DiscountPlugin),
-            "get_discount_code",
-            arguments);
-        
-        Console.WriteLine(discount);
-        continue;
+        Instructions = """
+            You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
+            Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that
+            you don't know the answer based on your knowledge.
+            """,
+        Tools = tools
     }
     ```
 
-    Run the application and ask for a discount. As long as you use the word "discount" in your prompt, your program will invoke the `get_discount_code` function on your `DiscountPlugin` directly.
+7. Temporarily set `Application:UserId` to your name, run the application, and ask for a discount. The model can discover and call the function from its name, description, and input schema.
 
-## Make the plugin discoverable for the LLM
+The tool works for a configured user, but it currently assumes that one is always present. Let us enforce the sign-in rule before the function is entered.
 
-We now know how to register a plugin with the Agent Framework and how to invoke it manually. But the most powerful way to use plugins is to let the LLM invoke the kernel function itself automatically. Let's make this possible.
+## Prevent function calls using middleware
 
-We need to add a bit more information to the plugin to make it discoverable for the LLM.
-
-### Steps
-
-1. Remove or comment out the block of code you just added that invokes the kernel function explicitly. 
-
-2. Add the following attributes to the `GetDiscountCode` kernel function in your `DiscountPlugin`:
-
-    ```csharp
-    [KernelFunction("get_discount_code")] // already there
-    [Description("Generate a simple GloboTicket discount code for a user.")]
-    public string GetDiscountCode([Description("The name of the user")] string userName = "guest")
-    ```
-
-    You need to add a `using System.ComponentModel;` statement to the top of the file to use the `Description` attribute. 
-
-    This gives context and meaning to the plugin's `GetDiscountCode` method, which makes it possible for the LLM to know it can use this method for generating a discount code.
-
-3. Instruct the Agent Framework to automatically invoke functions by adding a property to the prompt execution settings:
-
-    ```csharp
-    var executionSettings = new OpenAIPromptExecutionSettings
-    {
-        MaxTokens = 500,
-        Temperature = 0.5,
-        TopP = 1.0,
-        FrequencyPenalty = 0.0,
-        PresencePenalty = 0.0,
-        FunctionChoiceBehavior = FunctionChoiceBehavior.Auto() // <-- add this
-    };
-    ```
-
-4. Run the application again and ask for a discount. Does it invoke the `GetDiscount` method? Place a breakpoint inside that method to verify that it does.
-
-4. Ask the LLM for a lower price. It should offer to give you a discount, because it now knows that it has a discount plugin.
-
-5. Now tell the LLM your name and ask for a discount again. What happens to the `userName` parameter for the `GetDiscountCode`? Do you notice that the LLM automatically knows what to pass into the kernel function?
-
-## Prevent function calls using a Filter
-
-Let's say we don't want to give out any discounts to anonymous users. We don't have any user management built into this application, but let's only give discounts to users who tell the LLM their name.
-
-We can use a _Function Invocation Filter_ to intercept the function call and inspect input and output of kernel functions. This way we can prevent unwanted information from being added to the conversation. A Function Invocation Filter is plugged into the call chain of the Agent Framework, just like middleware in an ASP.NET request pipeline. This allows you to perform any check or action _before_ and _after_ the function is invoked.
+Function middleware can inspect a function call, stop it, or continue to the next step. It plays the same role as middleware in an ASP.NET request pipeline.
 
 ### Steps
 
-1. Add a new class named `AnonymousUserFilter` to the project.
-
-2. Let the class implement the `IFunctionInvocationFilter` interface. This requires the following method to be implemented:
+1. Create `AnonymousUserFilter.cs`:
 
     ```csharp
-    public class AnonymousUserFilter : IFunctionInvocationFilter
-    {
-        public Task OnFunctionInvocationAsync(FunctionInvocationContext context, Func<FunctionInvocationContext, Task> next)
-        {
-            // implementation goes here
-        }
-    }
-    ```
+    using Microsoft.Agents.AI;
+    using Microsoft.Extensions.AI;
 
-    The `FunctionInvocationContext` parameter contains information about the function that is about to be called. The `Func<FunctionInvocationContext, Task> next` delegate lets you invoke the next step in the function invocation pipeline.
-    
-3. Let's add the following implementation:
+    namespace HolAgentFramework;
 
-    ```csharp
-    public async Task OnFunctionInvocationAsync(FunctionInvocationContext context, Func<FunctionInvocationContext, Task> next)
+    public sealed class AnonymousUserFilter(UserSessionContext userContext)
     {
-        if (context.Function.Name == "get_discount_code")
+        public async ValueTask<object?> InvokeAsync(
+            AIAgent _,
+            FunctionInvocationContext context,
+            Func<FunctionInvocationContext, CancellationToken, ValueTask<object?>> next,
+            CancellationToken cancellationToken)
         {
-            if (context.Arguments["userName"]!.ToString() == "guest")
+            if (context.Function.Name == DiscountTools.ToolName && !userContext.IsAuthenticated)
             {
-                context.Result = new FunctionResult(context.Function, "No discounts for anonymous users allowed");
-                return;
+                return "Please sign in before requesting a discount code.";
             }
-        }
-            
-        await next(context);
 
-        // you can inspect the results here too to filter for unwanted data
+            return await next(context, cancellationToken);
+        }
     }
     ```
 
-    A Function Invocation Filter is executed for any function call, so if you want to filter for a specific function, you need to inspect the `context.Function.Name` like in the sample above. When the `userName` is `"guest"`, we short cut the call by returning a string telling that discounts for anonymous users are not allowed.
+    The middleware checks both the function name and trusted application state. It does not rely on a name that the user happened to mention in the conversation.
 
-4. Register the filter with the Agent Framework just like we did with the plugin. In your `Program.cs`, add the following line just before the call to `kernelBuilder.Build()`:
+2. Instantiate the filter next to the user context:
 
     ```csharp
-    kernelBuilder.Services.AddTransient<IFunctionInvocationFilter, AnonymousUserFilter>();
-
-    var kernel = kernelBuilder.Build(); // <-- existing code
-
+    var userContext = new UserSessionContext(configuration["Application:UserId"]?.Trim());
+    var discountTools = new DiscountTools(userContext);
+    var anonymousUserFilter = new AnonymousUserFilter(userContext);
     ```
 
-5. Run the program again in debug mode and set a breakpoint in the `AnonymousUserFilter` code.
+3. Wrap the agent with the middleware. Replace the current agent construction with this pattern, keeping the `ChatClientAgentOptions` you already configured:
 
-6. Ask the system for a discount without telling it your name. Does your filter get invoked with `"guest"` for the `userName` parameter? How does the system respond?
+    ```csharp
+    AIAgent agent = chatClient
+        .AsAIAgent(new ChatClientAgentOptions
+        {
+            Name = "GloboTicketAssistant",
+            ChatOptions = new ChatOptions
+            {
+                Instructions = """
+                    You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
+                    Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that
+                    you don't know the answer based on your knowledge.
+                    """,
+                Tools = tools
+            }
+        })
+        .AsBuilder()
+        .Use(anonymousUserFilter.InvokeAsync) // <-- middleware is added here
+        .Build();
+    ```
 
-7. Now tell the LLM your name and ask for a discount again. Now you should see that the plugin is invoked and a discount is generated.
+4. Leave `Application:UserId` empty, run the application, and ask for a discount. The middleware should return the sign-in message without invoking `GetDiscountCode`.
 
-## Implement a prompt function
+5. Set a test identity in `appsettings.json`, for example:
 
-Besides a code based function, you can also implement a prompt based function. These are functions that are also executed by an LLM based on a specific prompt. Let's implement one of those too.
+    ```json
+    "Application": {
+      "UserId": "Ada"
+    }
+    ```
 
-To show what is possible, we're going to create a YAML based prompt.
+    Run the application again and request a discount. The tool should now generate a code whose random part is prefixed with `ADA`.
 
-- Add a file to your project named `music_recommender.yaml`
-- Paste the following content into the file
+6. Clear the test value again when you are finished. The checked-in workshop state keeps `Application:UserId` empty so that no identity is accidentally assumed.
 
-  ```yaml
-  name: music_recommender
-  description: You are a music snob. You only like the best bands. When asked, you will only recommend the best bands that are similar to what the user likes.
-  template: |
-    Provide a list of 10 artists or bands that are similar to the user's music preference: {{ musicPreference }}.
-    Output your recommendations as a list of bullet points.
-  
-    Recommendations:
-  template_format: handlebars
-  input_variables:
-    - name: musicPreference
-      description: The music preference of the user.
-      is_required: true
-  execution_settings:
-    default:
-      top_p: 0.98
-      temperature: 0.7
-      presence_penalty: 0.0
-      frequency_penalty: 0.0
-      max_tokens: 1200
-  ```
-- Examine this file. This YAML format lets you define a reusable prompt which is templated using the [Handlebars](https://handlebarsjs.com/) syntax. You can reference input variables in the template in your prompt template, like we did with `{{ musicPreference }}`. As you can see, we also set some execution settings specific for this prompt. All this makes it an encapsulated and reusable AI based function.
+7. After creating the `AgentSession` and before the chat loop, show whether the configured test user is signed in:
 
-- Make sure the file is included in your application's output as content. Add the following section to the `.csproj` file:
+    ```csharp
+    Console.WriteLine("GloboTicket assistant.");
+    Console.WriteLine(userContext.IsAuthenticated
+        ? $"Signed in as {userContext.UserId}."
+        : "Not signed in; discount requests will be blocked.");
+    ```
 
-  ```xml
-  <ItemGroup>
-    <Content Include="music_recommender.yaml">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-  ```
+## Add an Agent Skill
 
-- Now we need 2 additional packages in order to read and use this prompt.
+The previous Semantic Kernel version of this exercise used a YAML prompt function. Agent Framework now represents these reusable instruction bundles as [Agent Skills](https://agentskills.io/).
 
-  ```pwsh
-  dotnet add package Microsoft.SemanticKernel.PromptTemplates.Handlebars
-  dotnet add package Microsoft.SemanticKernel.Yaml
-  ```
+### Steps
 
-- Add the following `using` statement to the top of your `Program.cs`:
+1. Create the folder `skills/music-recommender` in the project. In that folder, create a file named `SKILL.md` with this content:
 
-  ```csharp
-  using Microsoft.SemanticKernel.PromptTemplates.Handlebars;
-  ```
+    ```markdown
+    ---
+    name: music-recommender
+    description: Recommends high-quality artists or bands similar to a user's stated musical preferences. Use when the user asks for music recommendations.
+    ---
 
-- Now add the prompt based function to the kernel with the following lines, just below the `var kernel = KernelBuilder.Build();`:
+    # Music recommender
 
-  ```csharp
-  var kernel = kernelBuilder.Build();
+    When recommending music:
 
-  var promptTemplate = File.ReadAllText(Path.Join(Directory.GetCurrentDirectory(), "music_recommender.yaml"));
-  
-  var musicRecommender = kernel.CreateFunctionFromPromptYaml(
-    promptTemplate,
-    new HandlebarsPromptTemplateFactory()
+    1. Identify the artist, band, genre, or musical preference in the request.
+    2. Recommend exactly 10 artists or bands that are strong stylistic matches.
+    3. Be selective: prefer established, high-quality recommendations over weak associations.
+    4. Present the recommendations as a concise bulleted list.
+    5. Include a short reason for each recommendation.
+    6. Do not invent artists or unsupported facts.
+    ```
+
+    The YAML front matter tells the agent when the skill is relevant. The Markdown body contains the detailed instructions that are loaded on demand.
+
+2. Make sure the skill is copied to the build output. Add this item to the existing content `ItemGroup` in `HolAgentFramework.csproj`:
+
+    ```xml
+    <None Update="skills\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    ```
+
+3. After creating `chatClient` and before constructing the agent, create an `AgentSkillsProvider`:
+
+    ```csharp
+    var skillsPath = Path.Combine(AppContext.BaseDirectory, "skills");
+    using var skillsProvider = new AgentSkillsProvider(
+        skillsPath,
+        options: new AgentSkillsProviderOptions
+        {
+            DisableLoadSkillApproval = true,
+            DisableRunSkillScriptApproval = true,
+            DisableReadSkillResourceApproval = true,
+        });
+    ```
+
+    Approval is disabled here because this workshop contains only the trusted skill you just created. Review skills and use the normal approval flow before enabling this for third-party content.
+
+4. Add the provider to the agent options:
+
+    ```csharp
+    Name = "GloboTicketAssistant",
+    AIContextProviders = [skillsProvider],
+    ChatOptions = new ChatOptions
+    ```
+
+5. Add one more line to the instructions:
+
+    ```txt
+    Load an available skill when its description matches the user's request.
+    ```
+
+6. Run the application, tell the assistant your favorite artist or music style, and ask for recommendations. It should load `music-recommender` and follow its instructions.
+
+## Require approval for a tool
+
+Some functions should not run without a person explicitly approving them. To see the approval flow, we will add a harmless current-time tool and mark it as approval-required.
+
+### Steps
+
+1. Add this local function at the bottom of `Program.cs`, after the chat loop:
+
+    ```csharp
+    static string GetCurrentUtcTime() =>
+        DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm:ss 'UTC'");
+    ```
+
+2. Replace the `tools` list with:
+
+    ```csharp
+    List<AITool> tools =
+    [
+        AIFunctionFactory.Create(
+            discountTools.GetDiscountCode,
+            DiscountTools.ToolName,
+            "Generate a GloboTicket discount code for the signed-in user."),
+        new ApprovalRequiredAIFunction(
+            AIFunctionFactory.Create(
+                GetCurrentUtcTime,
+                "get_current_utc_time",
+                "Get the current date and time in UTC."))
+    ];
+    ```
+
+3. The streaming loop must now detect an approval request, ask the user, and send the resulting approval response back through the same session. Replace the current streaming call in the chat loop with:
+
+    ```csharp
+    ChatMessage message = new(ChatRole.User, prompt);
+
+    while (true)
     {
-        AllowDangerouslySetContent = true
-    });
-  
-  kernel.ImportPluginFromFunctions("music_recommender", [musicRecommender]);
-  ```
+        List<ToolApprovalRequestContent> approvalRequests = [];
 
-The `CreateFunctionFromPromptYaml` extension method comes from the package we just added. Note that we're specifying the `HandlebarsPromptTemplateFactory` to indicate that the prompt has a Handlebars based syntax. `AllowDangerouslySetContent = true` is not recommended for production scenarios but it lets our GloboTicket assistant pass the user's music preference without having to do a value conversion to a simple `string`.
+        await foreach (var update in agent.RunStreamingAsync(message, session))
+        {
+            approvalRequests.AddRange(update.Contents.OfType<ToolApprovalRequestContent>());
+            Console.Write(update);
+        }
 
-- Run the application again and tell the assistant your favorite artist or music style. Ask for recommendations. The `music_recommender` should be invoked and return a bulleted list of 10 suggestions.
+        Console.WriteLine();
 
-## Multi modal chats
+        if (approvalRequests.Count == 0)
+        {
+            break;
+        }
 
-Finally, we are going to look at multi modal chats. Besides plain text, our LLMs can also work with other types of data, such as pictures or audio. Let's test this out with an image.
+        List<AIContent> responses = [];
+        foreach (var approvalRequest in approvalRequests)
+        {
+            Console.Write($"Approve tool call {approvalRequest.ToolCall.CallId}? [y/N] ");
+            var approved = string.Equals(Console.ReadLine(), "y", StringComparison.OrdinalIgnoreCase);
+            responses.Add(approvalRequest.CreateResponse(approved, null));
+        }
 
-- There is already an image named `guitar.jpg` in the [/src/HolSemanticKernel](../../src/HolSemanticKernel/) folder which is included in the starter project. As the name suggests, it is an electric guitar, a Music Man Luke 4. We're going to ask the LLM to identify the instrument using a multi-modal chat.
+        message = new ChatMessage(ChatRole.User, responses);
+    }
+    ```
 
-- Add the following code just before the `while (true)` chat loop:
+    The program now has two chat loops. The outer loop gets a new prompt. The inner loop completes that prompt, including all approval requests.
 
-  ```csharp
-  var multiModalChat = new ChatHistory("Your job is to identify musical instruments from images.");
-  multiModalChat.AddUserMessage(
-  [
-    new Microsoft.SemanticKernel.TextContent("Can you identify this instrument? Be specific about brand and type."),
-    new Microsoft.SemanticKernel.ImageContent(File.ReadAllBytes("guitar.jpg"), "image/jpg")
-  ]);
+    The parts of the inner loop have these purposes:
 
-  var multiModalResponse = await chatCompletionService!.GetChatMessageContentsAsync(multiModalChat, executionSettings, kernel);
-  Console.WriteLine(multiModalResponse.Last().Content);
-  ```
+    1. `message` contains the input for the next agent run. At first, it contains the user's prompt.
+    2. `while (true)` repeats the agent run when the agent requests approval. The program does not get a new prompt during this loop.
+    3. `approvalRequests` is a new, empty list for each agent run. This prevents the program from processing an old request again.
+    4. `RunStreamingAsync(message, session)` starts the agent run. The `await foreach` loop writes each update as soon as it arrives.
+    5. `OfType<ToolApprovalRequestContent>()` selects approval requests from the update contents. Other content does not enter the approval list.
+    6. A count of zero means that the agent does not need approval. The `break` statement ends the inner loop.
+    7. The `foreach` loop asks for a separate decision for each request. The call ID identifies the applicable tool call.
+    8. Only `y` or `Y` approves the call. All other input rejects the call.
+    9. `CreateResponse(approved, null)` creates a response for the request. It copies the request ID and tool call into the response. The `null` value means that the response has no reason text.
+    10. The new `ChatMessage` contains all approval responses. The next agent run receives this message.
 
-This sample code constructs a new `ChatHistory` with a system instruction telling the LLM to identify instruments on pictures.
+    The inner loop then runs again. The agent can run an approved tool, or continue after a rejected tool call. The loop ends when the agent sends no new approval requests.
 
-We're adding a user message to the `ChatHistory` that consists of 2 content parts: a `TextContent` containing a prompt, and `ImageContent` containing the raw bytes of the image file. We also specify the mimetype so that the LLM can make sense of it.
+    The code uses the same `AgentSession` for each agent run. The session preserves the conversation state while the approval cycle continues.
 
-- Run the application. You should receive an answer from the LLM indicating that this is an electric guitar.
-
-- If time permits, try out some other images. It is also possible to give the LLM PDF files to read for example, using `BinaryContent`.
+4. Run the application and ask for the current UTC time. Try denying the call, then ask again and approve it. Discount requests do not prompt for approval, but they are still protected by the anonymous-user middleware.
 
 This concludes lab 2.2.

@@ -1,45 +1,57 @@
-Placeholder# Lab 0.2 - Preparing your machine
-In this lab you are going to prepare an environment for this workshop. 
+# Lab 0.2 - Preparing Your Machine
 
-The labs are designed to be run in your browser, using GitHub Codespaces. We run the workshop in a GitHub enterprise that allows you to run this on our cost. We have preconfigured Codespaces for you with all the required tools and extensions installed. We highly recommend you use Codespaces to run the labs.
+In this lab you are going to prepare a development environment for the workshop.
 
-# Running from GitHub Codespaces
-You can use GitHub Codespaces to run your development machine from the cloud. This way you do not have to setup anything on your development machine other than a modern browser. 
+The labs are designed to run in your browser using GitHub Codespaces. We run the workshop in a GitHub organization that allows you to use Codespaces at our expense. We have preconfigured the Codespace with all required tools and extensions, so we highly recommend using it for the labs.
 
-Go to `https://github.com/XpiritCommunityEvents/attendee-workshopAF-<your-github-username>`, replacing `<your-github-username>` to find your repository for the Agent Framework workshop. From now on, all the labs will be done in this repository.
+## Running from GitHub Codespaces
 
-On this page you should find a drop down with `<> Code` on it. Select the **Codespaces** tab.
+GitHub Codespaces provides your development machine in the cloud. You do not need to set up anything on your development machine other than a modern browser.
 
-<img src=".//images/hol0-1.newcodespace.png" width="300" />
+Go to your personal repository, replacing `<your-github-username>` with your actual GitHub username:
 
-To have more control over the options you can open the menu by clicking the elipsis at the right of the dialog. Choose `New with options...` from the menu. 
+```text
+https://github.com/XpiritCommunityEvents/attendee-workshopAF-<your-github-username>
+```
 
-<img src=".//images/hol0-1.newcodespacewithoptions.png" width="300" />
+From now on, you will complete all labs in this repository.
 
-A new dialog appears that allows you to specify details of your codespace.
+On the repository page, open the **<> Code** menu and select the **Codespaces** tab.
 
-<img src=".//images//hol0-newwithoptions.png" width="300" />
+<img src="./images/hol0-1.newcodespace.png" width="300" />
 
-Select "4-core, 8GB RAM" from the last option **Machine type** and change the region to be near to your location if needed. Click **Create codespace** to start the creation of your private development environment in the cloud.
+To have more control over the options, open the menu by clicking the ellipsis on the right side of the dialog. Choose **New with options...** from the menu.
 
-Alternatively you can select one of the existing codespaces if you happen to return and continue work on a previous codespace session. 
-You can get to manage your codespaces in more detail by following the link to **Manage All** in the first screenshot.
+<img src="./images/hol0-1.newcodespacewithoptions.png" width="300" />
 
-<img src=".//images/hol0-1.manage-cs.png" width="300" />
+A new dialog appears that allows you to specify the details of your Codespace.
 
-You can also remove instances, change the machine type later or export changes inside the codespace to a branch.
+<img src="./images/hol0-newwithoptions.png" width="300" />
 
-<img src=".//images/hol0-1.removecs.png" width="800" />
+Under **Machine type**, select **4-core, 8GB RAM**. If needed, change the region to one near your location. Click **Create codespace** to create your private development environment in the cloud.
 
-The Codespace will have all the extensions and tooling you need preinstalled.
-***
+If you return to the workshop later, select your existing Codespace to continue where you left off. You can manage your Codespaces in more detail by following the **Manage All** link shown in the first screenshot.
 
+<img src="./images/hol0-1.manage-cs.png" width="300" />
 
-# Running from  VSCode on your local development machine 
-When the codespace is created, you can also choose to use your own Visual Studio Code environment to run the remote codespace. 
+You can also remove instances, change the machine type later, or export changes inside the Codespace to a branch.
 
-Visual Studio Code is available for all three platforms Windows, Linux and MacOS. Obtain Visual Studio Code from https://code.visualstudio.com/ and install it on your machine.
+<img src="./images/hol0-1.removecs.png" width="800" />
 
-If you have installed Visual Studio Code, you can connect to your Codespace from there. Go to your own repository. Then go to the Code button and open your codespace in VS Code.
+The Codespace has all the extensions and tooling you need preinstalled. Wait for its setup to finish before continuing to the next lab.
 
-<img src=".//images/hol0-1.openincs.png" width="300" />
+---
+
+## Using Visual Studio Code on Your Local Machine
+
+After the Codespace is created, you can also use your locally installed Visual Studio Code to connect to the remote environment.
+
+Visual Studio Code is available for Windows, Linux, and macOS. Download it from the [Visual Studio Code website](https://code.visualstudio.com/) and install it on your machine.
+
+To connect, return to your personal repository, open the **Code** menu, select the **Codespaces** tab, and open your Codespace in Visual Studio Code.
+
+<img src="./images/hol0-1.openincs.png" width="300" />
+
+## Finish Lab
+
+You are all done. Leave the Codespace running and continue with Lab 0.3.

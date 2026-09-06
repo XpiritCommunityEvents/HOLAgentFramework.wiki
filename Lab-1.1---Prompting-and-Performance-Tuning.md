@@ -2,7 +2,7 @@
 
 In this lab, you will explore GitHub Models and learn the fundamentals of prompt engineering. You will experiment with system and user prompts, model parameters such as temperature and top-p, and evaluate how different configurations influence the model’s output.
 
-This Lab is designed to let you experiment with prompts, model settings and different models. Do not spend too much time in each step. We will use more of the models in the next labs.
+This lab is designed to let you experiment with prompts, model settings, and different models. Do not spend too much time on each step. We will use the models more extensively in the next labs.
 
 ---
 
@@ -10,7 +10,7 @@ This Lab is designed to let you experiment with prompts, model settings and diff
 
 **Goal:** Enable GitHub Models in your repository and open the Playground to run your first prompts.
 
->Start with new prompts by clicking on the 🗑️ icon to clear previous content in the Playground. The chat has "memory" that retains context from previous interactions. To have a clear view, removing previous content is recommended.
+> Start with new prompts by clicking the 🗑️ icon to clear previous content in the Playground. The chat retains context from previous interactions, so clearing it gives each experiment a clean starting point.
 
 ### Steps
 
@@ -24,8 +24,6 @@ This Lab is designed to let you experiment with prompts, model settings and diff
 
    * If it does not appear, perform a hard refresh (`Ctrl+Shift+R` or `Cmd+Shift+R`).
 
-   ![](./images/Models-Menu.png)
-
 5. Click **Models** in the top menu.
 
 6. Open **Playground**.
@@ -36,7 +34,7 @@ This Lab is designed to let you experiment with prompts, model settings and diff
 
 ## Prompting Basics
 
-**Goal:** Understand how prompt wording, role, tone, and structure affects model responses.
+**Goal:** Understand how prompt wording, role, tone, and structure affect model responses.
 
 ### Steps
 
@@ -46,10 +44,10 @@ This Lab is designed to let you experiment with prompts, model settings and diff
 2. Paste the following user prompt:
 
    ```txt
-   Write an email to a GloboTicket customer explaining a refund is approved for order #GT-48321.
+   Write an email to a GloboTicket customer explaining that a $129 refund is approved for order #GT-48321.
    ```
 
-3. You can influence behavior of the chatbot bu adding a system prompt. Add this system prompt and run again:
+3. You can influence the chatbot's behavior by adding a system prompt. Add this system prompt and run the prompt again:
 
    ```txt
    You are a GloboTicket support agent. Tone: warm but concise. ≤120 words. Include refund amount and resolution time (3–5 business days).
@@ -60,12 +58,13 @@ This Lab is designed to let you experiment with prompts, model settings and diff
    * “Use a formal tone of voice.”
    * “Use a ‘pop rock fan’ tone of voice.”
 
-5. Add structure to the system prompt and run again:
+5. Add this structure instruction to the system prompt and run it again:
 
    ```txt
    Use greeting, 3 bullet points, closing.
    ```
-6. Remove the System prompt
+
+6. Remove the system prompt before continuing to the next exercise.
 
 > Reflect: How did the output change with each adjustment? Which part—role, tone, or structure—had the largest impact?
 
@@ -73,17 +72,17 @@ This Lab is designed to let you experiment with prompts, model settings and diff
 
 ## Temperature and Creativity
 
-**Goal:** Observe how the temperature, top_p and frequency parameter affects creativity and randomness in model responses.
+**Goal:** Observe how temperature, top-p, frequency penalty, and presence penalty affect creativity and randomness in model responses.
 
 ### Steps
 
 1. Use this prompt:
 
    ```txt
-   I am visiting a concert at Madison Square Garden. What can I do before the concert starts ?
+   I am visiting a concert at Madison Square Garden. What can I do before the concert starts?
    ```
 
-2. Play around with temperature, top_p, frequency and presence penalty to see if you difference in reponse
+2. Experiment with temperature, top-p, frequency penalty, and presence penalty. Run the same prompt after each change so that you can compare the responses.
 
 **Temperature** controls how random or creative a language model’s responses are — lower values make answers more focused and deterministic, while higher values make them more varied and imaginative.
 
@@ -93,9 +92,9 @@ This Lab is designed to let you experiment with prompts, model settings and diff
 
 **Presence penalty** discourages the model from reusing words or ideas it has already mentioned, promoting the introduction of new topics or concepts in the response.
 
->Reflect: Do you notice differences in creativity or relevance with different settings? Which combinations worked best for your prompt?
+> Reflect: Do you notice differences in creativity or relevance with different settings? Which combinations worked best for your prompt?
 
-Do not spend too much time here—just get a feel for how these parameters influence output. In the newer models you can not influence the output that much with these parameters. With Agent Framework we can still send these parameters so it is good to know that they exist. But in most cases you will get good results with the default settings.
+Do not spend too much time here—just get a feel for how these parameters influence output. Newer models can be less sensitive to these settings. Agent Framework can still send them to models that support them, but the defaults are a good starting point in most cases.
 
 ---
 
@@ -105,7 +104,7 @@ Do not spend too much time here—just get a feel for how these parameters influ
 
 ### Steps
 
-1. Use one venue policy (Markdown) as input. You can find these in the `exercises\datasets\venue-policies` folder in your repository. 
+1. Use one venue policy (Markdown) as input. You can find these in the `exercises/datasets/venue-policies` folder in your repository.
 
 2. Generate a short summary:
 

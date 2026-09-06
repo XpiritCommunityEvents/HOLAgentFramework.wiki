@@ -1,41 +1,34 @@
-# Lab 1.2 - Connect to an LLM 
+# Lab 1.2 - Connect to an LLM
 
-In this lab, you will connect your C# application to an LLM through the Azure AI Inference API. You will generate and securely store an API key, configure your application, and run your first query against a model.
+In this lab, you will connect your C# application to an Azure AI Foundry model by using the Azure AI Inference client. You will configure the model endpoint, securely store an API key, and run your first query against the model.
 
 ---
 
-## Get Credentials for API Access
+## Get the Connection Details
 
-**Goal:** Obtain API credentials and configuration details to connect your application to GitHub Models.
+**Goal:** Obtain the configuration details for the Azure AI Foundry model used in this workshop.
 
 ### Steps
 
-1. Go to the [GitHub Models Marketplace](https://github.com/marketplace?type=models).
-2. Locate and click **GPT 4o**.
-   [Direct link to model](https://github.com/marketplace/models/azure-openai/gpt-4o)
-3. Click **Use this model**.
-4. Under **Configure Authentication**, select **Create Personal Access Token**.
-5. Make sure that the **Resource owner** is set to **XpiritCommunityEvents**
-6. On the next screen, select **Public Repositories**.
-7. Ensure that **Models: Read Only** is checked.
-8. Generate your token and copy it securely.
-9. Record the following information for later use:
+1. Obtain the following values from your instructor or proctor:
 
-   * Token
-   * Endpoint: `https://models.github.ai/orgs/XpiritCommunityEvents/inference`
-   * Model: `openai/gpt-4o`
+   - The Azure AI Foundry resource name.
+   - The API key for the workshop resource.
 
-   This is already configured in the appsettings.json file
+2. Keep the API key available for the user-secrets step below. Do not add it to `appsettings.json` or any other tracked file.
+
+3. Open `src/HolAgentFramework/appsettings.json` and replace its contents with the following configuration. Replace `[[foundry-name]]` with the resource name supplied to you:
 
    ```json
    {
-      "OpenAI": {
-         "Model": "openai/gpt-4o",
-         "EndPoint": "https://models.github.ai/orgs/XpiritCommunityEvents/inference",
-         "ApiKey": "<set this in your user secrets>"
-      }
+     "OpenAI": {
+       "Model": "gpt-4o",
+       "Endpoint": "https://[[foundry-name]].services.ai.azure.com/models"
+     }
    }
    ```
+
+   Keep the key name spelled exactly as `Endpoint`; .NET configuration keys are used consistently with that spelling throughout the completed sample.
 
 ---
 
@@ -46,58 +39,43 @@ In this lab, you will connect your C# application to an LLM through the Azure AI
 ### Steps
 
 1. Open your VS Code Codespace.
-2. Navigate to your project files.
-3. Open the `src\HolAgentFramework` folder.
-4. Right Click the `HolAgentFramework.slnx` file and select **Open Solution**. The C# Dev Kit will now load the solution, which gives you Intellisense.
-5. Run the application from the terminal, or by right clicking the project file and starting a debug session:
+2. From the repository root, navigate to the project folder:
 
    ```pwsh
-   dotnet run
+   cd src/HolAgentFramework
    ```
+
+3. In the Explorer, right-click `HolAgentFramework.slnx` and select **Open Solution**. The C# Dev Kit will load the solution and provide IntelliSense.
+4. Run the starter application from the terminal, or right-click `HolAgentFramework.csproj` and start a debug session:
+
+   ```pwsh
+   dotnet run --project ./HolAgentFramework.csproj
+   ```
+
+   The starter application should print `Hello HOL Agent Framework!`.
 
 ---
 
-## Secure Your API Key with .NET User Secrets
+## Secure Your API Key and Add Configuration Support
 
-**Goal:** Protect your API key using .NET’s User Secrets feature to prevent accidental exposure in source control.
+**Goal:** Protect your API key using .NET’s User Secrets feature and add the configuration packages used by the completed sample.
 
 ### Steps
 
-1. In the terminal, run the following command to store your API key securely:
+1. While still in `src/HolAgentFramework`, run the following command to store your API key securely. Replace `<key>` with the value supplied to you:
 
    ```pwsh
-   dotnet user-secrets set "OpenAI:ApiKey" "<key>" -p ./HolAgentFramework.csproj
+   dotnet user-secrets set "OpenAI:ApiKey" "<key>" --project ./HolAgentFramework.csproj
    ```
 
-2. Install the required NuGet package:
+2. Add the configuration packages used by the completed sample:
 
    ```pwsh
    dotnet add package Microsoft.Extensions.Configuration.UserSecrets
+   dotnet add package Microsoft.Extensions.Configuration.EnvironmentVariables
    ```
 
-3. In your `Program.cs`, load the secret value using the `ConfigurationBuilder`:
-
-   ```csharp
-   using Microsoft.Extensions.Configuration;
-
-   var config = new ConfigurationBuilder()
-       .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-       .AddUserSecrets<Program>()
-       .Build();
-
-   var model = config["OpenAI:Model"];
-   var endpoint = config["OpenAI:EndPoint"];
-   var token = config["OpenAI:ApiKey"];
-
-   Console.WriteLine($"Model: {model}");
-   Console.WriteLine($"Endpoint: {endpoint}");
-   ```
-
-4. Confirm that the application retrieves and displays the model and endpoint correctly when you run it:
-
-   ```pwsh
-   dotnet run
-   ```
+   The project already references `Azure.AI.Inference`, so you do not need to add it again.
 
 > Note: Never commit your API key to version control. Treat it as confidential information to prevent unauthorized usage.
 
@@ -105,29 +83,33 @@ In this lab, you will connect your C# application to an LLM through the Azure AI
 
 ## Use Your Model
 
-**Goal:** Run your first query against the GitHub Model API.
+**Goal:** Load the application configuration and send your first request to the Azure AI Foundry model.
 
 ### Steps
 
-1. Add the required NuGet packages to your project:
-
-   ```pwsh
-   dotnet add package Azure.AI.Inference --prerelease
-   dotnet add package Azure.Identity --prerelease
-   ```
-2. Add the following usings to your program
+1. Replace `Program.cs` with the following code. This is the complete program, including the configuration setup and the request to the model:
 
    ```csharp
    using Azure;
    using Azure.AI.Inference;
-   ```
+   using Microsoft.Extensions.Configuration;
 
-3. Add the following code in your main program with the following example to send a prompt to the model:
+   var configuration = new ConfigurationBuilder()
+       .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"))
+       .AddUserSecrets<Program>()
+       .AddEnvironmentVariables()
+       .Build();
 
-   ```csharp
+   var model = configuration["OpenAI:Model"] ?? throw new InvalidOperationException("Set OpenAI:Model in appsettings.json or your environment.");
+   var endpoint = configuration["OpenAI:Endpoint"] ?? throw new InvalidOperationException("Set OpenAI:Endpoint in appsettings.json or your environment.");
+   var apiKey = configuration["OpenAI:ApiKey"] ?? throw new InvalidOperationException("Set OpenAI:ApiKey in appsettings.json or your environment.");
+
+   Console.WriteLine($"Model: {model}");
+   Console.WriteLine($"Endpoint: {endpoint}");
+
    var client = new ChatCompletionsClient(
        new Uri(endpoint),
-       new AzureKeyCredential(token),
+       new AzureKeyCredential(apiKey),
        new AzureAIInferenceClientOptions());
 
    var requestOptions = new ChatCompletionsOptions()
@@ -139,17 +121,17 @@ In this lab, you will connect your C# application to an LLM through the Azure AI
        ]
    };
 
-   var resp = await client.CompleteAsync(requestOptions);
-   Console.WriteLine(resp.Value.Content);
+   var response = await client.CompleteAsync(requestOptions);
+   Console.WriteLine(response.Value.Content);
    ```
 
-4. Run the application:
+2. Run the application:
 
    ```pwsh
-   dotnet run
+   dotnet run --project ./HolAgentFramework.csproj
    ```
 
-4. Verify that the model responds with a joke.
+3. Verify that the application first displays `gpt-4o` and the configured Azure AI Foundry endpoint, followed by a computer joke generated by the model.
 
 ---
 

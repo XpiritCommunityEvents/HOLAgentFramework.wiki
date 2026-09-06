@@ -2,59 +2,64 @@
 
 <img src="images/vslive2026.jpg" alt="VSLive 2026" width="400"/>
 
-## Welcome! 🎉 
-Welcome to the lab section of the "Unlock the Potential of AI in Your Applications with Agent Framework" workshop, led by [Marcel de Vries](https://github.com/vriesmarcel), [Roy Cornelissen](https://github.com/roycornelissen) and [René van Osnabrugge](https://github.com/renevanosnabrugge)
+## Welcome! 🎉
 
-In this repository and Wiki, you will find everything you need to participate in and explore the Hands-On Labs that we have created for you. So, join us for a full-day hands-on workshop exploring the exciting world of AI and Agent Framework.
+Welcome to the lab section of the "Unlock the Potential of AI in Your Applications with Agent Framework" workshop, led by [Marcel de Vries](https://github.com/vriesmarcel), [Roy Cornelissen](https://github.com/roycornelissen), and [René van Osnabrugge](https://github.com/renevanosnabrugge).
+
+In this repository and Wiki, you will find everything you need to participate in and explore the hands-on labs that we have created for you. Join us for a full-day workshop exploring the exciting world of AI and Microsoft Agent Framework.
 
 ## 🔖 Table of Contents
-Welcome! This file helps you (the workshop participant) to quickly understand the repository layout and find the exercises, starters, and final solutions used during the workshop.
 
-The workshop is structured into five modules. In these modules you will follow a mix of theory and hands-on labs.
+The workshop is organized into six numbered modules, starting with Module 0. You will follow a mix of theory, demonstrations, and hands-on labs.
 
 ### Module 0: Workshop Introduction and Prerequisites
+
 - [[Lab 0.1 - Getting started with the Agent Framework workshop|Lab 0.1 - Getting started with the Agent Framework workshop]]
 - [[Lab 0.2 - Preparing your machine|Lab 0.2 - Preparing your machine]]
 - [[Lab 0.3 - Inspecting GloboTicket|Lab 0.3 - Inspecting GloboTicket]]
 
 ### Module 1: Behind the Curtain of AI Models
+
 - [[Lab 1.1 - Prompting and Performance Tuning|Lab 1.1 - Prompting and Performance Tuning]]
 - [[Lab 1.2 - Connect to an LLM|Lab 1.2 - Connect-to-an-LLM]]
 
 ### Module 2: Backstage with Agent Framework
-- [[Lab 2.1 - Turning Prompts-into-Conversations|Lab 2.1 - Turning Prompts into Conversations]]
-- [[Lab 2.2 - Plugins and Function Calling|Lab 2.2 - Plugins and Function Calling]]
+
+- [[Lab 2.1 - Turning Prompts into Conversations|Lab 2.1 - Turning Prompts into Conversations]]
+- [[Lab 2.2 - Tools and Function Calling|Lab 2.2 - Plugins and Function Calling]]
 - [[Lab 2.3 - Model Context Protocol integration|Lab 2.3 - Model Context Protocol integration]]
 - [[Lab 2.4 - Structured Responses|Lab 2.4 - Structured Responses]]
 
 ### Module 3: Amplify Performance with Retrieval Augmented Generation
+
 - [[Lab 3.1 - Adding RAG to your application with a single prompt|Lab 3.1 - Adding RAG to your application with a single prompt]]
 - [[Lab 3.2 - Ingesting documents into a vector database to allow semantic search|Lab 3.2 - Ingesting documents into a vector database to allow semantic search]]
-- [[Lab 3.3 - Using the VectorDB for semantic search with KernelMemory|Lab 3.3 - Using the VectorDB for semantic search with KernelMemory]]
-
+- [[Lab 3.3 - Using the vector store for semantic search|Lab 3.3 - Using the vector store for semantic search]]
 
 ### Module 4: Orchestration of AI Agents
-- [[Lab 4.1 - Using Agents|Lab 4.1 - Using Agents]]
-- [[Lab 4.2 - Adding Function Calling|Lab 4.2 - Adding Function Calling]]
-- [[Lab 4.3 - Human-in-the-Loop|Lab 4.3 - Human-in-the-Loop]]
-- [[Lab 4.4 - Orchestration|Lab 4.4 - Orchestration]]
-- [[Lab 4.5 - If Time Permits|Lab 4.5 - If Time Permits]]
+
+> ⚠️ Module 4 is still being updated and is not part of the current workshop. Please skip it for now.
 
 ### Module 5: Agent Framework in Concert
+
 - [[Lab 5.1 - Integrating Agent Framework into an existing application|Lab 5.1 - Integrating Agent Framework into an existing application]]
 
 ## Code and Folder Structure
-The repository has been created for you as a participant in the workshop. The repostiory contains the following folders. 
 
-- `exercises/` — Pointers to hands-on labs in the Wiki
-- `prompts/` — Example prompts and prompt engineering notes used in the labs.
-- `src/` — Supporting code and sample projects used across the workshop (e.g., `HolSemanticKernel` project)
+The repository contains the workshop application, exercises, reference implementations, and instructor demos:
 
-## Notes for participants
-- Throughout the exercises there wil be some references to datasets/ You can find these in the `exercises/datasets/` folder.
-- Start projects are in each module's `start/` folder with incomplete code to be filled in during the labs.
-- Final projects live in each module's `final/` folder and are runnable .NET projects with solution files and sample data.
-- If you want to run any .NET sample, open the `.sln` file in the corresponding `final/` folder in Visual Studio or use `dotnet run` from the project directory.
+- `src/` — the application and starter code used during the workshop, including `src/GloboTicket/GloboTicket.slnx`.
+- `exercises/` — module resources, datasets, starter projects, and completed reference implementations. When a module has a starter or completed project, it is stored in that module's `start/` or `completed/` folder.
+- `demos/` — demonstration projects used by the instructors.
+
+The individual lab pages identify the exact project and folder to use. Follow those paths because not every module needs both a starter and a completed project.
+
+## Notes for Participants
+
+- The venue-policy dataset used in Module 3 is in `exercises/module3/datasets/venue-policies/`.
+- Completed reference implementations use `completed/`, not `final/`.
+- Solution files use the `.slnx` format. Open the solution named by the lab in Visual Studio Code, or run the project from its directory with `dotnet run`.
 
 ## Contact / Help
-If something is missing or a file path doesn't match, ask the workshop instructor 
+
+If something is missing or a file path does not match, ask a workshop instructor.

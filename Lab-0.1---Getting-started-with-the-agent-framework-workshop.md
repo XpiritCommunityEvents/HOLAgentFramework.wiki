@@ -1,26 +1,39 @@
 # Lab 0.1 - Getting Started with the Agent Framework Workshop
-In this lab you are going to setup your working environment for the Agent Framework workshop. We will start by provisioning a GitHub Repository for you with everyting you need to get started.
 
-In this repo you will find all the labs source code for the workshop. Each lab is described in a separate markdown file. You can follow the instructions in these files to complete the labs.
+In this lab you are going to set up your working environment for the Agent Framework workshop. We will start by provisioning a personal GitHub repository with everything you need to get started.
 
-## Creating the GitHub repository
-- Go to github.com and login with your GitHub account.
-- Navigate to the [Issues](https://github.com/XpiritCommunityEvents/HOLSemanticKernel/issues) section of the source repository.
-- Create a new issue by clicking the `New Issue` button.
+In this repository you will find the source code and resources for all workshop labs. Each lab is described on a separate Wiki page that guides you through the exercise.
+
+## Creating the GitHub Repository
+
+- Go to [GitHub](https://github.com/) and sign in with your GitHub account.
+- Navigate to the [Issues](https://github.com/XpiritCommunityEvents/HOLAgentFramework/issues) section of the Agent Framework workshop repository.
+- Create a new issue by clicking the **New issue** button.
 
 <img src="./images/hol0-1.newissue.png" width="300" />
 
-- In the list of available issue templates select the **Signup Participant**
-- Add your name to the title and if you like also add some infomation about yourself in the description field.
+- In the list of available issue templates, select **Signup participant**.
+- Add your name to the title and, if you like, add some information about yourself in the description field.
 - Click the **Create** button to create the issue.
 
-Your proctors will get the issue. Once they close the issue, our GitOps automation will create a repository for you based on the template repository. the GitHub user that you signed in with. 
+Your proctors will receive the issue. Once they close it, our automation will create a repository for the GitHub user who opened the issue. Your repository will be based on the Agent Framework workshop template.
 
-Before you can access the repository you will need to accept the invite that has been sent to your GitHub Email address. Since the email might take a while, or ends up in your spam folder, you can also navigate to the [organization section](https://github.com/settings/organizations) of your own GitHub settings. 
+Before you can access the repository, accept the invitation sent to the email address associated with your GitHub account. The email might take a while to arrive or could end up in your spam folder. You can also navigate to the [Organizations](https://github.com/settings/organizations) section of your GitHub settings.
 
-There you should see a pending invitation for the XpiritCommunityEvents organization and the repo what was created for you. Accept the invitation to get access to your personal repository.
+There you should see a pending invitation for the `XpiritCommunityEvents` organization. Accept it to gain access to your personal workshop repository.
 
-<img src=".//images/hol0-1.acceptinvite.png" width="600" />
+<img src="./images/hol0-1.acceptinvite.png" width="600" />
 
-## Accessing the repository
-Now that you accepted the invitation you can navigate to your personal repository. You can find it `https://github.com/XpiritCommunityEvents/attendee-workshopAF-<your-github-username>`, replacing `<your-github-username>` with your actual GitHub username/images
+## Accessing the Repository
+
+After accepting the invitation, navigate to your personal repository:
+
+```text
+https://github.com/XpiritCommunityEvents/attendee-workshopAF-<your-github-username>
+```
+
+Replace `<your-github-username>` with your actual GitHub username. Keep this repository open; you will create a Codespace from it in the next lab.
+
+## Finish Lab
+
+You are all done. You now have access to your personal Agent Framework workshop repository.
