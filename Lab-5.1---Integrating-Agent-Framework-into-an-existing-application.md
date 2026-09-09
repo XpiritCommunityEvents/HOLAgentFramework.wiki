@@ -42,10 +42,10 @@ The catalog initializes its database when it starts in the Development environme
 
 ### Configure the model
 
-In `src/GloboTicket/AppHost/AppHost.cs`, replace `[[foundryname]]` in the existing endpoint with the name of your Azure AI Foundry resource:
+In `src/GloboTicket/AppHost/AppHost.cs`, check that the existing endpoint matches the Azure AI Foundry resource that was provided to you for this workshop:
 
 ```csharp
-.WithEndpoint("https://<your-foundry-resource-name>.services.ai.azure.com/openai/v1");
+.WithEndpoint("https://semantic-kernel-vslive.services.ai.azure.com/openai/v1/");
 ```
 
 The AppHost declares the API key as the secret parameter `openai-api-key`. Store the value in the AppHost's user secrets from the repository root:

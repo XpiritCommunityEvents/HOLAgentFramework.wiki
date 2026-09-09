@@ -29,7 +29,7 @@ The discount generator is deliberately simple. Later today, we will connect the 
     {
       "OpenAI": {
         "Model": "gpt-4o",
-        "Endpoint": "https://[[foundryname]].openai.azure.com/openai/v1"
+        "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com/openai/v1"
       },
       "Application": {
         "UserId": ""

@@ -19,7 +19,7 @@ This first version deliberately uses one complete, known document. In the next t
       "OpenAI": {
         "EmbeddingModel": "text-embedding-3-small",
         "Model": "gpt-4o",
-        "Endpoint": "https://[[foundryname]].openai.azure.com",
+        "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com",
         "ApiKey": "<set this in your user secrets>"
       }
     }

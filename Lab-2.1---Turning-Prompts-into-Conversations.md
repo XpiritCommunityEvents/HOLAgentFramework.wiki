@@ -33,13 +33,13 @@ In this lab, we will introduce Agent Framework into your application and turn th
     </ItemGroup>
     ```
 
-3. Update `appsettings.json`. Notice that the setting is named `Endpoint`, with a lowercase `p`, and that the API key is not stored in this file:
+3. Inspect `appsettings.json`. Notice that the `Endpoint` setting contains the URL of the AI foundry created for this workshop:
 
     ```json
     {
       "OpenAI": {
         "Model": "gpt-4o",
-        "Endpoint": "https://[[foundryname]].openai.azure.com/openai/v1"
+        "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com/openai/v1/"
       }
     }
     ```
