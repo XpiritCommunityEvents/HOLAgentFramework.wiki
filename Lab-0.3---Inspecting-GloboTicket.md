@@ -28,11 +28,21 @@ The command may show no running containers yet. That is fine: the AppHost will s
 
 ### Starting the Application
 
-First, open the solution so that you can easily work with the GloboTicket application. In the File Explorer, locate `src/GloboTicket/GloboTicket.slnx`. Right-click the file and select **Open Solution** from the context menu.
+First, open the solution so that you can easily work with the GloboTicket application. In the File Explorer, locate `src/GloboTicket/GloboTicket.slnx`. Right-click the file and select **Switch Solution** from the context menu.
 
-From the **Solution Explorer** near the bottom-left of the Visual Studio Code window, right-click the `AppHost` project and select **Debug > Start without Debugging**. Start only the AppHost; it starts SQL Server, creates the catalog database, and starts the catalog, ordering, and frontend projects in the correct order.
+From the **Explorer** in the Visual Studio Code window, select the `src/GloboTicket/AppHost` project and select **Run > Run without Debugging** from the top menu. Start only the AppHost; it starts SQL Server, creates the catalog database, and starts the catalog, ordering, and frontend projects in the correct order. When asked, select C# and AppHost (default Configuration). The application will build and run. In the Debug Console, you should see 3 URL's that show how to launch the Aspire Dashboard.
 
-> 💡 If you do not see an **Open Solution** option, your C# Dev Kit extension is probably not initialized yet. It requires a user account associated with an MSDN or Visual Studio license to work with C# .NET applications. Look in the lower-left corner of your Visual Studio Code window. The user profile icon may have a notification indicator. You may also have received a notification in the notification tray:
+```
+Aspire Dashboard
+      
+            - Dashboard:  https://[codespace name]-x4p47549rvf6wg4-17238.app.github.dev
+            - Login URL:  https://[codespace name]-x4p47549rvf6wg4-17238.app.github.dev/login?t=6b1e6f6a221465d2fea807001ed9f1e7
+            - OTLP/gRPC:  https://[codespace name]-x4p47549rvf6wg4-21138.app.github.dev
+```
+
+Open the `Login URL`.
+
+> 💡 If it does not work check if your C# Dev Kit extension is initialized. It requires a user account associated with an MSDN or Visual Studio license to work with C# .NET applications. Look in the lower-left corner of your Visual Studio Code window. The user profile icon may have a notification indicator. You may also have received a notification in the notification tray:
 
 <img width="468" height="132" alt="C# Dev Kit sign-in notification" src="https://github.com/user-attachments/assets/5786e37d-cc82-404e-b1a9-a105087a32d3" />
 
