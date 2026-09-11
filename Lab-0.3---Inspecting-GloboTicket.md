@@ -52,7 +52,15 @@ Open the `Login URL`.
 
 > Sign in with a user account—probably your company account—that is associated with an MSDN or Visual Studio license. After signing in, return to Visual Studio Code and allow C# Dev Kit to activate. The **Open Solution** option should now be available. This process is described in the [Visual Studio Code documentation](https://code.visualstudio.com/docs/csharp/signing-in).
 
-The Aspire dashboard opens in your browser. Wait until the `catalog`, `ordering`, and `GloboTicketAssistant` resources are running and healthy. In the `GloboTicketAssistant` row, select the **Web UI** endpoint to open the webshop.
+The Aspire dashboard opens in your browser. Because it is the first run, you need to set a secret to start all the services. On top of the dashboard, there is a message `Unresolved parametersThere are unresolved parameters that need to be set. Please provide values for them.`
+
+<img width="1914" height="263" alt="image" src="https://github.com/user-attachments/assets/8f4f7f14-69f7-47d0-82c4-f83927566511" />
+
+This asks for a OpenAI key. We will provide this key during the workshop. Add the value and sav this to user secrets.
+
+<img width="643" height="321" alt="image" src="https://github.com/user-attachments/assets/a6e78a72-e15d-498c-8c19-0354ed2638ae" />
+
+Wait until the `catalog`, `ordering`, and `GloboTicketAssistant` resources are running and healthy. In the `GloboTicketAssistant` row, select the **Web UI** endpoint to open the webshop.
 
 ## Exploring the GloboTicket Application
 
