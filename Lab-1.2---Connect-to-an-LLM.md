@@ -23,7 +23,7 @@ In this lab, you will connect your C# application to an Azure AI Foundry model b
    {
      "OpenAI": {
        "Model": "gpt-4o",
-       "Endpoint": "https://[[foundry-name]].services.ai.azure.com/models"
+       "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com/models"
      }
    }
    ```
