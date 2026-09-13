@@ -1,4 +1,4 @@
-# Lab 2.1 - Turning Prompts into Conversations
+# Lab 2.2 - Turning Prompts into Conversations
 
 In this lab, we will introduce Agent Framework into your application and turn the single request from module 1 into a conversation.
 
@@ -204,4 +204,4 @@ Console.WriteLine();
 
 Run the application once more. The text should now appear incrementally, while the same session continues to preserve the conversation.
 
-This concludes lab 2.1.
+This concludes lab 2.2.
