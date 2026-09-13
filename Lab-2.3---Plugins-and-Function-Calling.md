@@ -1,4 +1,4 @@
-# Lab 2.2 - Tools and Function Calling
+# Lab 2.3 - Tools and Function Calling
 
 In this lab, we will give the GloboTicket assistant a .NET function that generates discount codes. Agent Framework calls these functions **tools**. We will also protect the tool with function middleware, add reusable instructions as an Agent Skill, and require approval for a sensitive tool call.
 
@@ -341,4 +341,4 @@ Some functions should not run without a person explicitly approving them. To see
 
 4. Run the application and ask for the current UTC time. Try denying the call, then ask again and approve it. Discount requests do not prompt for approval, but they are still protected by the anonymous-user middleware.
 
-This concludes lab 2.2.
+This concludes lab 2.3.
