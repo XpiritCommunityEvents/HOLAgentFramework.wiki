@@ -19,9 +19,9 @@ The workshop is organized into six numbered modules, starting with Module 0. You
 
 ### Module 1: Behind the Curtain of AI Models
 
-- [[Lab-1.1---Connect-to-an-LLM|Lab-1.1---Connect-to-an-LLM]]
-- [[Lab-1.2---Inspecting-the-Raw-HTTP-Traffic-to-an-LLM|Lab-1.2---Inspecting-the-Raw-HTTP-Traffic-to-an-LLM]]
-- [[Lab-1.3---Multimodal-Prompts-with-an-AI-Agent|Lab-1.3---Multimodal-Prompts-with-an-AI-Agent]]
+- [[Lab-1.1 - Connect-to-an-LLM|Lab-1.1---Connect-to-an-LLM]]
+- [[Lab-1.2 - Inspecting-the-Raw-HTTP-Traffic-to-an-LLM|Lab-1.2---Inspecting-the-Raw-HTTP-Traffic-to-an-LLM]]
+- [[Lab-1.3 - Multimodal-Prompts-with-an-AI-Agent|Lab-1.3---Multimodal-Prompts-with-an-AI-Agent]]
 
 
 ### Module 2: Backstage with Agent Framework
