@@ -16,7 +16,6 @@ The workshop is organized into six numbered modules, starting with Module 0. You
 
 - [[Lab 0.1 - Getting started with the Agent Framework workshop|Lab 0.1 - Getting started with the Agent Framework workshop]]
 - [[Lab 0.2 - Preparing your machine|Lab 0.2 - Preparing your machine]]
-- [[Lab 0.3 - Inspecting GloboTicket|Lab 0.3 - Inspecting GloboTicket]]
 
 ### Module 1: Behind the Curtain of AI Models
 

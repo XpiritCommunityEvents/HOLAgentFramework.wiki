@@ -54,4 +54,4 @@ To connect, return to your personal repository, open the **Code** menu, select t
 
 ## Finish Lab
 
-You are all done. Leave the Codespace running and continue with Lab 0.3.
+You are all done. Leave the Codespace running for use in the next labs.
