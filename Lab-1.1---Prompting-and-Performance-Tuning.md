@@ -1,151 +1,113 @@
-# Lab 1.1 - Prompting and Performance Tuning
+# Lab 1.1 - Validate User Secrets and LLM Connectivity
 
-In this lab, you will explore GitHub Models and learn the fundamentals of prompt engineering. You will experiment with system and user prompts, model parameters such as temperature and top-p, and evaluate how different configurations influence the model’s output.
+In this lab, the goal is simple: confirm that the OpenAI API key is stored in .NET user secrets and that the sample app in `module-01` can connect to the LLM successfully. This exercise is designed to validate the setup before moving on to more advanced prompt and agent work.
 
-This lab is designed to let you experiment with prompts, model settings, and different models. Do not spend too much time on each step. We will use the models more extensively in the next labs.
+The key outcomes are:
 
----
-
-## Enable GitHub Models
-
-**Goal:** Enable GitHub Models in your repository and open the Playground to run your first prompts.
-
-> Start with new prompts by clicking the 🗑️ icon to clear previous content in the Playground. The chat retains context from previous interactions, so clearing it gives each experiment a clean starting point.
-
-### Steps
-
-1. Go to your **GitHub repository**.
-
-2. Click **Settings**.
-
-3. In the left menu, locate and enable **Models**.
-
-4. Confirm that the **Models** menu appears at the top.
-
-   * If it does not appear, perform a hard refresh (`Ctrl+Shift+R` or `Cmd+Shift+R`).
-
-5. Click **Models** in the top menu.
-
-6. Open **Playground**.
-
-7. Select the **OpenAI GPT-4.1** model from the list.
+- the API key is saved as a user secret (`OpenAI:ApiKey`)
+- the app reads that secret without hardcoding it in source files
+- the app sends a request to the model endpoint and receives a valid response
+- the HTTP request and response are visible in the console so the class sees the payloads over the wire
 
 ---
 
-## Prompting Basics
+## Prerequisites
 
-**Goal:** Understand how prompt wording, role, tone, and structure affect model responses.
+- You have been given the OpenAI API key by the proctors.
+- You are working from the repo root: `C:\repo\github\HOLAgentFramework`
+- The project `demos/module-01/demo-01` is available and already contains the sample app.
 
-### Steps
-
-
-1. In **GitHub Models → Playground**, select **OpenAI GPT-4.1**.
-
-2. Paste the following user prompt:
-
-   ```txt
-   Write an email to a GloboTicket customer explaining that a $129 refund is approved for order #GT-48321.
-   ```
-
-3. You can influence the chatbot's behavior by adding a system prompt. Add this system prompt and run the prompt again:
-
-   ```txt
-   You are a GloboTicket support agent. Tone: warm but concise. ≤120 words. Include refund amount and resolution time (3–5 business days).
-   ```
-
-4. Change only the tone and re-run:
-
-   * “Use a formal tone of voice.”
-   * “Use a ‘pop rock fan’ tone of voice.”
-
-5. Add this structure instruction to the system prompt and run it again:
-
-   ```txt
-   Use greeting, 3 bullet points, closing.
-   ```
-
-6. Remove the system prompt before continuing to the next exercise.
-
-> Reflect: How did the output change with each adjustment? Which part—role, tone, or structure—had the largest impact?
+> Important: do not paste the API key into source code or `appsettings.json`. The exercise is specifically validating that it is stored in user secrets.
 
 ---
 
-## Temperature and Creativity
+## Step 1: Store the API key in user secrets
 
-**Goal:** Observe how temperature, top-p, frequency penalty, and presence penalty affect creativity and randomness in model responses.
+From the repo root, run:
 
-### Steps
+```powershell
+dotnet user-secrets set "OpenAI:ApiKey" "<api-key-from-proctors>" --project demos/module-01/demo-01/module-01-demo-01.csproj
+```
 
-1. Use this prompt:
+This sets the value in the local .NET user-secrets store for the `module-01-demo-01` project. It is not checked into the repository and is the expected secure pattern for lab configuration.
 
-   ```txt
-   I am visiting a concert at Madison Square Garden. What can I do before the concert starts?
-   ```
+If you want to confirm it was saved, you can run:
 
-2. Experiment with temperature, top-p, frequency penalty, and presence penalty. Run the same prompt after each change so that you can compare the responses.
+```powershell
+dotnet user-secrets list --project demos/module-01/demo-01/module-01-demo-01.csproj
+```
 
-**Temperature** controls how random or creative a language model’s responses are — lower values make answers more focused and deterministic, while higher values make them more varied and imaginative.
-
-**Top-p (nucleus sampling)** limits the model’s word choices to the smallest set whose combined probability is at least *p*, so lower values make responses more focused and higher values allow more diverse phrasing.
-
-**Frequency penalty** reduces the likelihood of the model repeating the same words or phrases within a response. Higher values make the output less repetitive and encourage varied wording.
-
-**Presence penalty** discourages the model from reusing words or ideas it has already mentioned, promoting the introduction of new topics or concepts in the response.
-
-> Reflect: Do you notice differences in creativity or relevance with different settings? Which combinations worked best for your prompt?
-
-Do not spend too much time here—just get a feel for how these parameters influence output. Newer models can be less sensitive to these settings. Agent Framework can still send them to models that support them, but the defaults are a good starting point in most cases.
+You should see `OpenAI:ApiKey` present in the list.
 
 ---
 
-## Multi-Step Prompt Engineering
+## Step 2: Run the sample app in module-01
 
-**Goal:** Create a sequence that transforms free text into structured data, as in real-world LLM-powered applications.
+Run the demo app:
 
-### Steps
+```powershell
+dotnet run --project demos/module-01/demo-01/module-01-demo-01.csproj
+```
 
-1. Use one venue policy (Markdown) as input. You can find these in the `exercises/datasets/venue-policies` folder in your repository.
+The app reads from:
 
-2. Generate a short summary:
+- `appsettings.json` for model and endpoint
+- user secrets for the API key
+- environment variables if present
 
-   ```txt
-   Summarize this policy for support agents (≤120 words).
-   ```
+The project is configured to use the following values:
 
-3. Extract structured JSON:
+```json
+{
+  "OpenAI": {
+    "Model": "gpt-4o",
+    "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com/models"
+  }
+}
+```
 
-   ```txt
-   Extract into JSON with keys: {bag_max_cm:[L,W,H], backpacks_rule, bottle_empty_allowed, reentry, cashless, service_animals_only, accessibility:{wheelchair,lifts,hearing_loops}}. Output ONLY JSON.
-   ```
+The app will attempt a simple completion request to the model and print the result.
 
-> Reflect: How could you use an LLM to format or parse text when working with APIs?
+---
+
+## Step 3: Validate the app works and inspect the wire traffic
+
+The sample app includes a custom `LoggingHandler` that prints the outbound HTTP request and the inbound HTTP response to the console. This is intentional: the lab is meant to let you see exactly what is sent to the model and what comes back.
+
+When the app runs successfully, you should observe:
+
+- an HTTP request with the model endpoint
+- a JSON request body that includes the prompt
+- a response status code indicating success
+- a JSON response body containing the model output
+
+This confirms two things:
+
+1. the API key was successfully added to user secrets
+2. the app can authenticate and communicate with the LLM over the network
 
 ---
 
-## Model Comparison
+## Expected success criteria
 
-**Goal:** Evaluate differences in tone, speed, reasoning, and creativity across models.
+The lab is complete when all of the following are true:
 
-### Steps
-
-1. Select two models in GitHub Models, such as **OpenAI GPT-4.1** and **Grok 3 Mini**.
-
-2. Use this prompt for both:
-
-   ```txt
-   Draft a 100-word apology email for a payment outage impacting 2% of GloboTicket checkouts in the EU on 2025-09-28. Include next steps and refund guidance.
-   ```
-
-3. Have each model self-evaluate:
-
-   ```txt
-   Create a quick scorecard: Tone, Clarity, Actionability, Factual control, Hallucinations.
-   ```
-
-4. (Optional) Ask for a **PowerShell script** to send the email.
-
-> Reflect: Which model generated the most usable output? Which evaluation criteria mattered most for your scenario?
+- `dotnet user-secrets list` shows the `OpenAI:ApiKey` entry
+- `dotnet run` completes without an exception
+- the console shows the HTTP request payload and the model response
+- the response includes a generated answer from the model
 
 ---
+
+## Troubleshooting
+
+If the app fails:
+
+- Check that the API key is exactly the value provided by the proctors.
+- Confirm you are running the project from the repo root and targeting the correct `.csproj` file.
+- If the app reports a missing secret, rerun the `dotnet user-secrets set` command.
+- If the app reports authorization or connectivity errors, verify the endpoint and key are valid and the service is reachable.
+
+> This is the validation exercise: if the key is set correctly and the app can reach the model, the rest of the labs can proceed with confidence.
 
 This concludes Lab 1.1.
