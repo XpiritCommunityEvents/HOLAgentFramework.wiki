@@ -1,4 +1,4 @@
-# Lab 2.3 - Model Context Protocol integration
+# Lab 2.4 - Model Context Protocol integration
 
 Model Context Protocol (MCP) servers expose tools through a standard protocol. Because MCP client tools implement the `Microsoft.Extensions.AI` tool abstraction, Agent Framework can offer them to an agent alongside the .NET tools from the previous lab.
 
@@ -97,4 +97,4 @@ The [`ModelContextProtocol.Core` package](https://www.nuget.org/packages/ModelCo
 
 The model chooses a tool from the schemas returned by the MCP server. Agent Framework routes the tool call through the same function-calling pipeline used by local tools.
 
-This concludes lab 2.3.
+This concludes lab 2.4.
