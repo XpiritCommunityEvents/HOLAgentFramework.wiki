@@ -1,4 +1,4 @@
-# Lab 2.4 - Structured responses
+# Lab 2.5 - Structured responses
 
 Sometimes you want to process an agent's response in code instead of displaying free-form text. Agent Framework can request a response that matches a .NET type and deserialize it for you. Let us try that with a concert summary.
 
@@ -84,4 +84,4 @@ while (true)
 
 Run the application one last time. Confirm that ordinary responses stream, the session remembers earlier turns, a discount request is checked by `AnonymousUserFilter`, a music request can load the skill, and a current-time request asks for approval. Your project should now have the same functional end state as `exercises/module2/completed`.
 
-This concludes lab 2.4.
+This concludes lab 2.5.
