@@ -52,6 +52,16 @@ To connect, return to your personal repository, open the **Code** menu, select t
 
 <img src="./images/hol0-1.openincs.png" width="300" />
 
+## Running from your own machine
+You can also choose to run the workshop on your own machine in either Visual Studio IDE or Visual Studio Code. In that case, clone the repository to your local machine and open it in your preferred development environment.
+
+For people that never worked with Visual Studio Code before, we created this short [[VS Code Cheatsheet|VS Code Cheatsheet]].
+
+Make sure you have installed the following prerequisites on your local machine:
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (version 7.0 or later)
+- [Python](https://www.python.org/downloads/)
+
 ## Finish Lab
 
 You are all done. Leave the Codespace running for use in the next labs.
