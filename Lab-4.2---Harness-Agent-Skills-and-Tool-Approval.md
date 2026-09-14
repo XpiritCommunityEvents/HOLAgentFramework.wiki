@@ -139,7 +139,7 @@ Copy `PdfSkillSupport.cs` from the completed sample as-is — it's infrastructur
 You need to provide the skills to the agent. Therefore you need to have it available during runtime.
 - First, create a `skills` folder in your project to hold the agent skill files.
 - Copy the `pdf/` folder (containing `SKILL.md`, `REFERENCE.md`, `FORMS.md`, and the `scripts/*.py` files) into your this `skills` folder. This is an **agent skill**: a folder of instructions and scripts the agent can discover and load at runtime — `SKILL.md` tells the model when and how to use `scripts/extract_text.py` to pull text out of a PDF.
-- Make sure the runnin app can access the skills as well. Copy the skills folder by copying this to the bin. Open the `csproj` file and add the following item group
+- Make sure the running app can access the skills as well. Copy the skills folder by copying this to the bin folder. Open the `csproj` file and add the following item group
 
 ```xml
 <None Update="skills\**\*">
@@ -147,6 +147,7 @@ You need to provide the skills to the agent. Therefore you need to have it avail
 </None>
 ```
 - Finally, make sure the Python scripts van be executed in your environment by running this command in your terminal
+
 ```bash
 python3 -m venv /home/vscode/.venv
 /home/vscode/.venv/bin/python -m pip install --upgrade pip
