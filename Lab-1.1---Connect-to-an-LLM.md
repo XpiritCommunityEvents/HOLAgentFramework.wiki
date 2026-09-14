@@ -45,6 +45,8 @@ A few things worth noticing:
 
 **Goal:** Make the API key available to the app without ever writing it to a file that could be committed to git.
 
+Here you can find the API key for the Azure AI Foundry endpoint. https://go.xebia.ms/vslive-key-af
+
 1. In your terminal window open the `exercises/module1/start/exercise-01` folder, and then run:
 
    ```powershell

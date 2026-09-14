@@ -6,6 +6,8 @@ Continue from the project in `exercises/module2/start`. The starter project cont
 
 ## Add a discount-code tool
 
+**Goal:** Give the agent a real C# function it can call, so it can go beyond generating text and actually perform an action — generating a discount code — on behalf of the user.
+
 In `appsettings.json`, set a test identity:
 
 ```json
@@ -13,6 +15,8 @@ In `appsettings.json`, set a test identity:
   "UserId": "student@example.com"
 }
 ```
+
+This simulates a signed-in user for the rest of the lab. `UserSessionContext` (already supplied) reads this value, and later steps use it to decide whether a request is anonymous.
 
 Create `DiscountTools.cs`:
 
@@ -36,7 +40,12 @@ public sealed class DiscountTools(UserSessionContext userContext)
 }
 ```
 
-After the `chatClient` is initialized, create the tool:
+- `DiscountTools` takes the shared `UserSessionContext` as a constructor dependency, so the function can look up who is asking without any extra plumbing.
+- `ToolName` is a constant string identifier for the function. Keeping it as a named constant (instead of a magic string) means the same value can be reused safely later, when the middleware needs to check which tool is being called.
+- The `[Description(...)]` attribute is not just documentation: the Agent Framework reads it and sends it to the model as part of the function's schema, so the model knows *when* it is appropriate to call this function.
+- `GetDiscountCode()` is plain C# — no framework code inside it. It builds a pseudo-random code from the user's name, so it also demonstrates that the function has access to application state (the signed-in user) that the model itself does not have.
+
+In `Program.cs`, after the `chatClient` is initialized, create the tool:
 
 ```csharp
 var userContext = new UserSessionContext(configuration["Application:UserId"]?.Trim());
@@ -51,11 +60,24 @@ List<AITool> tools =
 ];
 ```
 
-Add the list to the existing `ChatOptions`:
+- `AIFunctionFactory.Create(...)` wraps the plain C# method `discountTools.GetDiscountCode` into an `AIFunction` — a self-describing object the model can discover and invoke. It uses reflection to build a JSON schema for the function's parameters (there are none here) and attaches the name and description you pass in.
+- `tools` is a `List<AITool>` because an agent can be given several tools at once; you will add a second one later in this lab.
+
+Now run the application and ask for a discount code to see the tool in action.
+
+```csharp
+dotnet run
+```
+
+Now that you run the application, the program makes something up about a discount code, becuase it does not know how to generate one (It still does this in pirate talk). We should let the agent give a tool to generate a Discount Code.
+
+Add the list to the existing `ChatOptions` (after Instructions):
 
 ```csharp
 Tools = tools
 ```
+
+Setting `Tools` on `ChatOptions` is what actually exposes the function to the model. Without this line, the `AIFunction` you created would exist in your code but the model would never see or be able to call it.
 
 Run the application and ask:
 
@@ -63,9 +85,15 @@ Run the application and ask:
 Can I have a discount code?
 ```
 
-The model should discover the function from its name, description, and generated parameter schema.
+The model should discover the function from its name, description, and generated parameter schema. Behind the scenes, the model decides on its own that this request matches the `get_globoticket_discount_code` tool, the Agent Framework invokes your C# method for you, and the returned string is fed back into the conversation as the tool's result. You will get back something like.
+
+```
+Arrr, matey! Here's yer discount code fer GloboTicket: **GLOBO-STUD5217**. Use it wisely, and enjoy some rockin' tunes!
+```
 
 ## Block anonymous calls with middleware
+
+**Goal:** Add an authorization check in front of the discount-code tool, so the model itself never has to be trusted to enforce business rules like "only signed-in users get a discount."
 
 `UserSessionContext.cs` is supplied in the starter project. Create a new file named `AnonymousUserFilter.cs`:
 
@@ -98,7 +126,7 @@ public sealed class AnonymousUserFilter(UserSessionContext userContext)
 - The condition targets only `DiscountTools.ToolName`. If an anonymous user requests that tool, the filter returns a sign-in message instead of executing the function.
 - Calling `next(context, cancellationToken)` passes all permitted calls to the next middleware component and ultimately to the requested function.
 
-Create an instance of the filter in `Program.cs`:
+Before you create the agent, create an instance of the filter in `Program.cs`:
 
 ```csharp
 var anonymousUserFilter = new AnonymousUserFilter(userContext);
@@ -126,9 +154,22 @@ AIAgent agent = chatClient
 - `Use(...)` adds the filter to the function-invocation pipeline.
 - `Build()` creates the final `AIAgent` with the middleware attached. The model can still select the discount tool, but the application now decides whether the call may execute.
 
-Set `Application:UserId` to an empty string and run again. The tool call should return the sign-in message. Restore a test identity and verify that a discount code is generated. Clear the test identity when finished.
+Set `Application:UserId` (in the `appsettings.json`)to an empty string and run again. 
+
+```
+dotnet run
+Can I get a discount code?
+```
+
+The tool call should return the sign-in message.
+
+Now restore a test identity and verify that a discount code is generated. 
+
+Clear the test identity when finished.
 
 ## Require approval for a tool call
+
+**Goal:** Add a second tool that is safe to call, but still requires an explicit yes/no confirmation from the user before it actually runs — useful for actions that are sensitive, irreversible, or simply worth a human double-check.
 
 Add this function at the bottom of `Program.cs`:
 
@@ -136,6 +177,8 @@ Add this function at the bottom of `Program.cs`:
 static string GetCurrentUtcTime() =>
     DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm:ss 'UTC'");
 ```
+
+This is an ordinary local function with no framework code in it — same pattern as `GetDiscountCode`, just without a dependency on `UserSessionContext`.
 
 Add it to the same `tools` list:
 
@@ -147,9 +190,20 @@ new ApprovalRequiredAIFunction(
         "Get the current date and time in UTC."))
 ```
 
+- `AIFunctionFactory.Create(...)` builds the `AIFunction` exactly as before.
+- Wrapping it in `ApprovalRequiredAIFunction` changes how the Agent Framework handles the call: instead of invoking the function immediately when the model requests it, the framework pauses and surfaces a `ToolApprovalRequestContent` for your application to act on. The function itself doesn't need to know it requires approval — the wrapper adds that behavior transparently.
+
 Replace the body of the prompt loop with an approval-aware loop:
 
 ```csharp
+Console.Write("\n> ");
+string? prompt = Console.ReadLine();
+
+if (string.IsNullOrWhiteSpace(prompt))
+{
+    continue;
+}
+
 ChatMessage message = new(ChatRole.User, prompt);
 
 while (true)
@@ -187,6 +241,13 @@ while (true)
 }
 ```
 
-Ask for the current UTC time, deny the call, and then repeat it while approving the call. Discount-code requests should still be governed by the anonymous-user middleware.
+- The `while (true)` loop is necessary because a single user prompt can now take more than one round trip: the model may ask to call the approval-required tool, which pauses the run and returns an approval request instead of a final answer.
+- Each streamed `update` is inspected for `ToolApprovalRequestContent`. Any found are collected into `approvalRequests`; everything else is still handled by `AgentResponseHelper.HandleResponseUpdate` as before, so normal text keeps streaming to the console.
+- If there are no approval requests after the stream completes, the model produced a final answer and the loop exits with `break`.
+- Otherwise, the code prompts you in the console for each pending approval and calls `approvalRequest.CreateResponse(approved, null)` to record your decision as an `AIContent` item.
+- Those responses are packaged into a new `ChatMessage` and sent back in as the next `message`, which lets the run continue: an approved call is executed for real, a denied call is not, and the model reacts to either outcome.
+
+
+Run the application and ask for the current UTC time, deny the call, and then repeat it while approving the call. Discount-code requests should still be governed by the anonymous-user middleware.
 
 This concludes lab 2.2.
