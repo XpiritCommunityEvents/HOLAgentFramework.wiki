@@ -2,7 +2,7 @@
 
 In this lab, you will give the GloboTicket agent application functions it can call. You will add a discount-code function, protect it with middleware, and add a tool that requires explicit user approval.
 
-Continue from the project in `exercises/module2/start`. The starter project contains the skills, `UserSessionContext.cs`, `AnonymousUserFilter.cs`, and other support code from the earlier steps. Use those supplied classes; do not recreate them. You only need to add `DiscountTools.cs` and update `Program.cs`. The completed state is `exercises/module2/completed/exercise-02`.
+Continue from the project in `exercises/module2/start`. The starter project contains the skills, `UserSessionContext.cs`, and other support code from the earlier steps. Use those supplied classes; do not recreate them. You need to add `DiscountTools.cs`, implement `AnonymousUserFilter.cs`, and update `Program.cs`. The completed state is `exercises/module2/completed/exercise-02`.
 
 ## Add a discount-code tool
 
@@ -67,7 +67,38 @@ The model should discover the function from its name, description, and generated
 
 ## Block anonymous calls with middleware
 
-`UserSessionContext.cs` and `AnonymousUserFilter.cs` are already supplied in the starter project. Create the filter in `Program.cs`:
+`UserSessionContext.cs` is supplied in the starter project. Create a new file named `AnonymousUserFilter.cs`:
+
+```csharp
+using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
+
+namespace AgentFramework101;
+
+public sealed class AnonymousUserFilter(UserSessionContext userContext)
+{
+    public async ValueTask<object?> InvokeAsync(
+        AIAgent _,
+        FunctionInvocationContext context,
+        Func<FunctionInvocationContext, CancellationToken, ValueTask<object?>> next,
+        CancellationToken cancellationToken)
+    {
+        if (context.Function.Name == DiscountTools.ToolName && !userContext.IsAuthenticated)
+        {
+            return "Please sign in before requesting a discount code.";
+        }
+
+        return await next(context, cancellationToken);
+    }
+}
+```
+
+- `AnonymousUserFilter` receives the shared `UserSessionContext`, so it can check whether the current user has an identity.
+- `InvokeAsync` runs whenever the agent invokes a function. The `FunctionInvocationContext` identifies the function the model selected.
+- The condition targets only `DiscountTools.ToolName`. If an anonymous user requests that tool, the filter returns a sign-in message instead of executing the function.
+- Calling `next(context, cancellationToken)` passes all permitted calls to the next middleware component and ultimately to the requested function.
+
+Create an instance of the filter in `Program.cs`:
 
 ```csharp
 var anonymousUserFilter = new AnonymousUserFilter(userContext);
@@ -90,6 +121,10 @@ AIAgent agent = chatClient
     .Use(anonymousUserFilter.InvokeAsync)
     .Build();
 ```
+
+- `AsBuilder()` switches from the configured agent to the middleware builder.
+- `Use(...)` adds the filter to the function-invocation pipeline.
+- `Build()` creates the final `AIAgent` with the middleware attached. The model can still select the discount tool, but the application now decides whether the call may execute.
 
 Set `Application:UserId` to an empty string and run again. The tool call should return the sign-in message. Restore a test identity and verify that a discount code is generated. Clear the test identity when finished.
 
