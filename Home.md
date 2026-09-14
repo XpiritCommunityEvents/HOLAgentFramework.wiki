@@ -38,6 +38,7 @@ The workshop is organized into six numbered modules, starting with Module 0. You
 - [[Lab 3.1 - Adding RAG to your application with a single prompt|Lab 3.1 - Adding RAG to your application with a single prompt]]
 - [[Lab 3.2 - Ingesting documents into a vector database to allow semantic search|Lab 3.2 - Ingesting documents into a vector database to allow semantic search]]
 - [[Lab 3.3 - Using the vector store for semantic search|Lab 3.3 - Using the vector store for semantic search]]
+- [[Lab 3.4 - Creating an AIContextProvider|Lab 3.4 - Creating an AIContextProvider]]
 
 ### Module 4: Orchestration of AI Agents
 
