@@ -142,7 +142,7 @@ This first version deliberately uses one complete, known document. In the next t
 
 2. Start it from the Debug output directory so the dataset path resolves exactly as written:
 
-start a Debug session for `module-rag-start.csproj` in the Solution Explorer with its working directory set to `bin/Debug/net10.0`.
+start a Debug session for `module-rag-start.csproj` by right clicking it and selecting `Debug` `new instance` from the context menu in the File  Explorer in VSCode. This will automatically set the working directory to `bin/Debug/net10.0`.
 
 3. Verify that the response refers to the supplied AFAS Live policy. Try a different question about that venue and see whether the answer remains grounded in the document.
 

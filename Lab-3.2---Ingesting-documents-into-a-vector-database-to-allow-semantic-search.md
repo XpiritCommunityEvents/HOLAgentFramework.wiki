@@ -12,7 +12,7 @@ The vector store itself is recreated each time the application starts. To avoid 
 
 1. Continue with the `exercises/module3/start` project from Lab 3.1. Keep `ChatWithRag.cs` and the `RAG_with_single_prompt` method you created there.
 
-2. Create `PolicyFilePart.cs` and add the record type used by the completed exercise:
+2. Create `PolicyFilePart.cs` and add the class type used by the completed exercise:
 
     ```csharp
     using Microsoft.Extensions.VectorData;
@@ -56,7 +56,7 @@ The vector store itself is recreated each time the application starts. To avoid 
     using System.Text.Json;
     ```
 
-2. Add `IngestDocuments` to `ChatWithRag`:
+2. Add `IngestDocuments` function to the same class `ChatWithRag`:
 
     ```csharp
     public async Task IngestDocuments(
@@ -114,7 +114,11 @@ The vector store itself is recreated each time the application starts. To avoid 
 
     The structure-first chunker preserves useful sections of a policy instead of splitting only by character count. The venue filename is also prefixed to every chunk, which gives the embedding and the later response useful source context.
 
+    > 💡 Note: There are many ways to chunk a document so it can be searched semantically. There are open source libraries that support various chunking strategies.
+
     When a JSON cache exists, the method loads the records from it. Otherwise, it generates the embeddings, creates the cache, and then upserts all records into the in-memory collection.
+
+    > 💡 Note: The in-memory collection is used here for simplicity. In a production scenario, you would typically use a persistent vector database to store and retrieve embeddings.
 
 3. Add the helper that returns the Markdown policy filenames:
 
@@ -193,14 +197,7 @@ The vector store itself is recreated each time the application starts. To avoid 
 
 ### Steps
 
-1. Build and run the project from the Debug output directory as in Lab 3.1:
-
-    ```pwsh
-    dotnet build ./module-rag-start.csproj
-    Push-Location ./bin/Debug/net10.0
-    dotnet ./module-rag-start.dll
-    Pop-Location
-    ```
+1. Build and run the project 
 
 2. On the first run, verify that the console reports each imported policy and its chunk count, for example:
 

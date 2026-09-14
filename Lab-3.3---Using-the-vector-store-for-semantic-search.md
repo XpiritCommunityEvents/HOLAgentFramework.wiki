@@ -111,13 +111,6 @@ The first search requests only the single best chunk because the question names 
 
 3. Build and run from the Debug output directory:
 
-    ```pwsh
-    dotnet build ./module-rag-start.csproj
-    Push-Location ./bin/Debug/net10.0
-    dotnet ./module-rag-start.dll
-    Pop-Location
-    ```
-
 4. Verify that the console first reports imported or cached venue-policy records, followed by:
 
     ```text
@@ -126,15 +119,10 @@ The first search requests only the single best chunk because the question names 
 
     The answer should discuss the AFAS Live policy that was retrieved for the backpack question. The exact wording is model-generated and can vary.
 
-5. Comment out `RAG_with_memory`, uncomment `AskVenueQuestion`, and run the application again. Inspect how the agent combines the chunks retrieved for the broader question. Restore the final call block shown above when you are finished.
+5. Add a call to `AskVenueQuestion` in your `Program.cs`. Run the application again. Inspect how the agent combines the chunks retrieved for the broader question. Restore the final call block shown above when you are finished.
 
 ## Check the completed state
 
-Your starter project should now have the same functional end state as `exercises/module3/completed`:
-
-- `Program.cs` creates the `AIAgent`, embedding client, `InMemoryVectorStore`, typed collection, and embedding generator. It ingests the records and calls `RAG_with_memory`.
-- `PolicyFilePart.cs` defines the vector-store schema with a 1,536-dimensional embedding.
-- `ChatWithRag.cs` contains `RAG_with_memory`, `AskVenueQuestion`, `IngestDocuments`, `GetResponseOnQuestion`, and `GetFileListOfPolicyDocuments`.
-- The temporary `RAG_with_single_prompt` method from Lab 3.1 is removed.
-
 This concludes Lab 3.3. You have built a complete Agent Framework RAG flow using Microsoft.Extensions.AI embeddings, structured Markdown chunking, semantic vector search, and retrieved context.
+
+In Lab 3.4 you will refactor this code to become more native Agent Framework code, improving integration with the agent's memory and retrieval mechanisms. For this you are going to build an AIContextProvider that supplies the relevant policy context directly to the agent.
