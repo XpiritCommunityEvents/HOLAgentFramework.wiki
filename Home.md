@@ -41,8 +41,8 @@ The workshop is organized into six numbered modules, starting with Module 0. You
 
 ### Module 4: Orchestration of AI Agents
 
-- [[Lab-4.1---Agent-Loops|Lab-4.1---Agent-Loops]]
-- [[Lab-4.2---Harness-Agent-Skills-and-Tool-Approval|Lab-4.2---Harness-Agents,-Skills-and-Tool-Approval]]
+- [[Lab-4.1 - Agent-Loops|Lab-4.1---Agent-Loops]]
+- [[Lab-4.2 - Harness-Agent-Skills-and-Tool-Approval|Lab-4.2---Harness-Agents-Skills-and-Tool-Approval]]
 
 ### Module 5: Agent Framework in Concert
 
