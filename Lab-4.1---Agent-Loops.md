@@ -7,12 +7,24 @@ In this lab, you explore and build **Agent Loops** using Microsoft Agent Framewo
 > 👉🏻 Start from `exercises/module4/start`. The finished reference solution is `exercises/module4/completed/exercise-01` (and demonstrated in `demos/module-04/demo02`).
 
 ---
+## Step 1: Update appsettings
+The starter `appsettings.json` file contains a url to an endpoint that does not exist. Update `appsettings.json` with the following information.
 
-## Step 1: Run the starter agent as-is and observe the limitation
+```json
+{
+  "OpenAI": {
+    "Model": "gpt-4o",
+    "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com",
+    "ApiKey": "<set this in your user secrets>"
+  }
+}
+```
+
+## Step 2: Run the starter agent as-is and observe the limitation
 
 **Goal:** See how a standard single-shot agent behaves when trying to complete a multi-step booking task.
 
-Open `ChatWithAgent.cs` in `exercises/module4/start`. Notice that the starter agent has access to `GetAvailableRides` and `BookARide`, and is invoked with a single-shot call:
+Open `ChatWithAgent.cs` in `exercises/module4/start`. Notice that the starter agent has access to `GetAvailableRides` and `BookARide` which are defined in the `RideInformationSystemService` class. They are invoked with a single-shot call in the `LetAgentFindRide` method.
 
 ```csharp
 var transportationAgent = CreateTransportationAgent(config);
@@ -37,7 +49,7 @@ Because `RunAsync` is a single turn, the program immediately terminates. The age
 
 **Goal:** Silence the compiler warning for the preview loop APIs.
 
-`LoopAgent` and `LoopEvaluator` are currently experimental in `Microsoft.Agents.AI`. Add this suppression at the top of `ChatWithAgent.cs`, and the matching `restore` at the bottom of the file:
+`LoopAgent` and `LoopEvaluator` are currently experimental in `Microsoft.Agents.AI`. Add this suppression at the top of `ChatWithAgent.cs`, and the restore command at the bottom of the file:
 
 ```csharp
 #pragma warning disable MAAI001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
@@ -180,7 +192,7 @@ public class BookingEvaluator : LoopEvaluator
 
 **Goal:** Configure the agent to loop with the evaluator, and maintain conversation state across turns with `AgentSession`.
 
-In `ChatWithAgent.cs`, update `CreateTransportationAgent` to wrap the agent in a `LoopAgent`:
+In `ChatWithAgent.cs`, update `CreateTransportationAgent` to wrap the agent in a `LoopAgent` by adding this to the bottom of the method. Instead of returning the agent, return the `loopAgent`.
 
 ```csharp
 AIAgent loopAgent = new LoopAgent(
