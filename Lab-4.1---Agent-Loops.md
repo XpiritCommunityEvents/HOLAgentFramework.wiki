@@ -1,30 +1,241 @@
 # Lab 4.1 - Agent Loops
 
-In this lab, you extend the transportation agent from a single-shot function-calling agent into an agent that can ask the user questions mid-conversation, and that keeps running in a loop until a booking is actually confirmed.
+In this lab, you explore and build **Agent Loops** using Microsoft Agent Framework. You will experience firsthand why single-shot agent runs often fail complex multi-step workflows, see how adding an evaluation loop keeps the agent working toward an end goal, and learn how to enable real mid-conversation user interaction with tools and prompt engineering.
 
-**Goal:** At the end of this lab, your agent asks the user for missing information through a proper tool call (instead of just replying with text), and an evaluator agent decides when the booking task is truly complete.
+**Goal:** Understand how `LoopAgent` and `LoopEvaluator` work together, observe the interaction challenges in agent loops, and equip your agent with structured input tools and instructions to complete an end-to-end booking workflow.
 
-> 👉🏻 Start from `exercises/module4/start`. The finished reference solution is `exercises/module4/completed/exercise-01`.
+> 👉🏻 Start from `exercises/module4/start`. The finished reference solution is `exercises/module4/completed/exercise-01` (and demonstrated in `demos/module-04/demo02`).
 
 ---
 
-## Step 1: Enable the experimental Agents API
+## Step 1: Run the starter agent as-is and observe the limitation
 
-**Goal:** Silence the compiler warning for the preview APIs you are about to use.
+**Goal:** See how a standard single-shot agent behaves when trying to complete a multi-step booking task.
 
-`LoopAgent` and `LoopEvaluator` are still experimental in `Microsoft.Agents.AI`. Add this at the top of `ChatWithAgent.cs`, and its matching `restore` at the bottom of the file:
+Open `ChatWithAgent.cs` in `exercises/module4/start`. Notice that the starter agent has access to `GetAvailableRides` and `BookARide`, and is invoked with a single-shot call:
+
+```csharp
+var transportationAgent = CreateTransportationAgent(config);
+var agentresult = await transportationAgent.RunAsync(question);
+```
+
+Run the project from the terminal or use the debug option by right clicking on your csproj file -> debug -> new instance:
+
+```powershell
+dotnet run --project module-04-agentic.csproj
+```
+
+### 🔍 What happened?
+The agent calls `GetAvailableRides`, finds 3 ride options, and ends its output with a question like:
+> *"Which option would you like me to book?"*
+
+Because `RunAsync` is a single turn, the program immediately terminates. The agent never actually books the ride, and the goal is **not completed**.
+
+---
+
+## Step 2: Enable the experimental Agents API
+
+**Goal:** Silence the compiler warning for the preview loop APIs.
+
+`LoopAgent` and `LoopEvaluator` are currently experimental in `Microsoft.Agents.AI`. Add this suppression at the top of `ChatWithAgent.cs`, and the matching `restore` at the bottom of the file:
 
 ```csharp
 #pragma warning disable MAAI001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 ```
 
+And at the bottom of the file:
+
+```csharp
+#pragma warning restore MAAI001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+```
+
 ---
 
-## Step 2: Give the agent a way to ask questions as a tool call
+## Step 3: Create the `BookingEvaluator`
 
-**Goal:** Replace "asking in plain text" with a real function the agent must call, so the conversation can pause for user input in a structured way.
+**Goal:** Create a judge that evaluates the agent's latest response after each turn to decide if the booking task is complete.
 
-Add two tool functions to `ChatWithAgent`:
+Create a new file `BookingEvaluator.cs` that inherits from `LoopEvaluator`:
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.AI;
+using Microsoft.Agents.AI;
+using Microsoft.Extensions.Configuration;
+using System.ClientModel;
+
+namespace ModuleAgent;
+
+#pragma warning disable MAAI001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+
+public class BookingEvaluator : LoopEvaluator
+{
+    private readonly IConfiguration _config;
+    private readonly IChatClient _EvaluatorClient;
+    private readonly string _instructions;
+    private readonly string _feedbackMessageTemplate;
+
+    public const string DefaultInstructions =
+        "You are an evaluator. You are given the agent's latest response. " +
+        "Decide whether the agent has fully completed his task of making a booking for the customer. " +
+        "Set 'answered' to true if the request has been fully addressed, or false if more work is still required. " +
+        "When 'answered' is false, use 'gapAnalysis' to explain what is still missing or what work remains. " +
+        "If you cannot return structured output, reply with " + DoneVerdictMarker + " when the request has been fully " +
+        "addressed, or " + MoreVerdictMarker + " when more work is still required." +
+        CriteriaPlaceholder;
+
+    public const string DoneVerdictMarker = "VERDICT: DONE";
+    public const string MoreVerdictMarker = "VERDICT: MORE";
+    public const string CriteriaPlaceholder = "{criteria}";
+    public const string GapAnalysisPlaceholder = "{gap_analysis}";
+
+    public const string DefaultFeedbackMessageTemplate =
+        "Your previous response did not fully address the original request. " +
+        "The following is still missing or incomplete: " + GapAnalysisPlaceholder + " " +
+        "Please continue and fully address the original request.";
+
+    private const string UnknownGapAnalysis = "<unknown>";
+
+    public BookingEvaluator(IConfiguration config)
+    {
+        _config = config;
+        var model = config["OpenAI:Model"] ?? throw new InvalidOperationException("OpenAI:Model is not configured.");
+        var endpoint = config["OpenAI:EndPoint"] ?? throw new InvalidOperationException("OpenAI:EndPoint is not configured.");
+        var token = config["OpenAI:ApiKey"] ?? throw new InvalidOperationException("OpenAI:ApiKey is not configured.");
+        _instructions = DefaultInstructions;
+        _feedbackMessageTemplate = DefaultFeedbackMessageTemplate;
+
+        _EvaluatorClient = new OpenAI.Chat.ChatClient(
+            model,
+            new ApiKeyCredential(token),
+            new OpenAI.OpenAIClientOptions
+            {
+                Endpoint = new Uri(new Uri(endpoint), "openai/v1/")
+            }).AsIChatClient();
+    }
+
+    public override async ValueTask<LoopEvaluation> EvaluateAsync(LoopContext context, CancellationToken cancellationToken = default)
+    {
+        var assistantContents = new List<AIContent>
+        {
+            new TextContent($"\n\n## Agent's latest response:\n{context.LastResponse.Text}")
+        };
+
+        List<ChatMessage> judgeMessages =
+        [
+            new ChatMessage(ChatRole.System, this._instructions),
+            new ChatMessage(ChatRole.User, assistantContents),
+        ];
+
+        bool answered;
+        string gapAnalysis = UnknownGapAnalysis;
+        ChatResponse<EvalVerdict> response = await this._EvaluatorClient
+            .GetResponseAsync<EvalVerdict>(judgeMessages, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+
+        if (response.TryGetResult(out EvalVerdict? verdict) && verdict is not null)
+        {
+            answered = verdict.Answered;
+            if (!string.IsNullOrWhiteSpace(verdict.GapAnalysis))
+            {
+                gapAnalysis = verdict.GapAnalysis;
+            }
+        }
+        else
+        {
+            // Fallback for models not supporting structured output
+            string text = response.Text.ToUpperInvariant();
+            answered = !text.Contains(MoreVerdictMarker) && text.Contains(DoneVerdictMarker);
+        }
+
+        if (answered)
+        {
+            return LoopEvaluation.Stop();
+        }
+
+        string feedback = this._feedbackMessageTemplate.Replace(GapAnalysisPlaceholder, gapAnalysis);
+        return LoopEvaluation.Continue(feedback);
+    }
+
+    private class EvalVerdict
+    {
+        public bool Answered { get; set; }
+        public string? GapAnalysis { get; set; }
+    }
+}
+
+#pragma warning restore MAAI001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+```
+
+- `BookingEvaluator` calls an LLM as a separate judge to inspect `context.LastResponse.Text`.
+- `LoopEvaluation.Stop()` stops the loop once the task is finished.
+- `LoopEvaluation.Continue(feedback)` instructs the loop to keep going and passes feedback describing what is still missing.
+
+---
+
+## Step 4: Wrap the agent in a `LoopAgent` and use a session
+
+**Goal:** Configure the agent to loop with the evaluator, and maintain conversation state across turns with `AgentSession`.
+
+In `ChatWithAgent.cs`, update `CreateTransportationAgent` to wrap the agent in a `LoopAgent`:
+
+```csharp
+AIAgent loopAgent = new LoopAgent(
+    innerAgent: agent,
+    evaluator: new BookingEvaluator(config),
+    options: new LoopAgentOptions()
+);
+return loopAgent;
+```
+
+Next, update `LetAgentFindRide` to create a session so the message history and evaluator feedback are preserved across multiple turns:
+
+```csharp
+Console.WriteLine("******** Create the agent ***********");
+var transportationAgent = CreateTransportationAgent(config);
+
+Console.WriteLine("******** Start the agent ***********");
+var session = await transportationAgent.CreateSessionAsync();
+
+List<ChatMessage> input = [new ChatMessage(ChatRole.User, question)];
+
+var response = await transportationAgent.RunAsync(input, session);
+
+AgentResponsePrinter.PrintResponse(response);
+Console.WriteLine("******** Done ***********");
+```
+
+---
+
+## Step 5: Run the loop agent and observe the interaction problem
+
+**Goal:** Experience why an autonomous loop fails when it needs user input but lacks interaction tools.
+
+Run the project:
+
+```powershell
+dotnet run --project module-04-agentic.csproj
+```
+
+### 🔍 What happened?
+Now the agent tries to reach the end goal! The `BookingEvaluator` checks the first response, sees that no ride has been booked yet, and returns `LoopEvaluation.Continue(...)` with feedback.
+
+However, notice what happens next:
+- The agent asks a question in plain text (such as *"Which ride would you like to book?"*).
+- Because this runs inside an automated loop, **no human is answering the text**.
+- The agent receives evaluator feedback saying the booking is still incomplete, so it asks again or repeats its search.
+- The agent is essentially "talking to an empty room" and looping without making progress because it has no mechanism to pause and collect user input.
+
+---
+
+## Step 6: Add user interaction tools (`AskForUserInput` and `ShowMessage`)
+
+**Goal:** Give the agent real tool functions that block on console input so the user can interact mid-loop.
+
+In `ChatWithAgent.cs`, add the following methods:
 
 ```csharp
 [Description("Asks the user for input based on the provided question.")]
@@ -41,16 +252,27 @@ public void ShowMessage([Description("The message to display")] string message)
 }
 ```
 
-- `AskForUserInput` prints the question and blocks on `Console.ReadLine()`, returning the answer as the function's result — the agent receives that answer back as a function result, not as free text it has to parse.
-- `ShowMessage` gives the agent an explicit way to display output, instead of just ending its turn with plain text.
+Make sure `using System.ComponentModel;` is included.
 
-Both need `using System.ComponentModel;` for the `[Description]` attribute.
+Now register both methods in the `tools` list in `CreateTransportationAgent`:
+
+```csharp
+tools: [
+    AIFunctionFactory.Create(AskForUserInput),
+    AIFunctionFactory.Create(ShowMessage),
+    AIFunctionFactory.Create(RideInformationSystemService.GetAvailableRides),
+    AIFunctionFactory.Create(RideInformationSystemService.BookARide)
+],
+```
+
+- `AskForUserInput` prints the prompt and blocks on `Console.ReadLine()`, returning the user's reply directly to the agent as a tool call result.
+- `ShowMessage` allows the agent to explicitly display information to the user during its loop.
 
 ---
 
-## Step 3: Update the agent's instructions
+## Step 7: Update the agent's instructions (Prompt)
 
-**Goal:** Tell the agent to use the new tool instead of asking questions in plain text, and define when it should stop.
+**Goal:** Explicitly instruct the agent to use `AskForUserInput` whenever it needs information, and define the loop exit condition.
 
 Update the `instructions` string in `CreateTransportationAgent`:
 
@@ -70,157 +292,29 @@ var instructions = """
     """;
 ```
 
-The two new paragraphs matter: the first forces every question through `AskForUserInput` so the app can actually capture the answer; the second gives the agent (and, later, the evaluator) a clear definition of "done".
+### Why this prompt matters:
+1. **Tool enforcement:** It strictly forbids asking questions in plain text, ensuring every question triggers the `AskForUserInput` tool.
+2. **Clear exit criteria:** It aligns the agent with the `BookingEvaluator` so both understand when the task is officially finished.
 
 ---
 
-## Step 4: Register the new tools
+## Step 8: Run and test the complete interactive loop
 
-**Goal:** Make `AskForUserInput` and `ShowMessage` callable by the agent, alongside the existing ride functions.
+**Goal:** Verify that the agent now interacts with you and successfully completes the booking.
 
-In `CreateTransportationAgent`, extend the `tools` list passed to `AsAIAgent`:
-
-```csharp
-.AsAIAgent( 
-    tools: [
-     AIFunctionFactory.Create(AskForUserInput),
-     AIFunctionFactory.Create(ShowMessage),
-     AIFunctionFactory.Create(RideInformationSystemService.GetAvailableRides),
-     AIFunctionFactory.Create(RideInformationSystemService.BookARide)
-    ],
-    instructions: instructions,
-    name: "TransportationAgent");
-```
-
----
-
-## Step 5: Create a `BookingEvaluator`
-
-**Goal:** Build a judge that inspects the agent's latest response and decides whether the booking task is actually finished.
-
-Add a new file `BookingEvaluator.cs` that derives from `LoopEvaluator`:
-
-```csharp
-public class BookingEvaluator : LoopEvaluator
-{
-    private readonly IChatClient _EvaluatorClient;
-    private readonly string _instructions;
-
-    public BookingEvaluator(IConfiguration config)
-    {
-        var model = config["OpenAI:Model"] ?? throw new InvalidOperationException("OpenAI:Model is not configured.");
-        var endpoint = config["OpenAI:EndPoint"] ?? throw new InvalidOperationException("OpenAI:EndPoint is not configured.");
-        var token = config["OpenAI:ApiKey"] ?? throw new InvalidOperationException("OpenAI:ApiKey is not configured.");
-        _instructions = DefaultInstructions;
-
-        _EvaluatorClient = new OpenAI.Chat.ChatClient(
-            model,
-            new ApiKeyCredential(token),
-            new OpenAI.OpenAIClientOptions { Endpoint = new Uri(new Uri(endpoint), "openai/v1/") })
-            .AsIChatClient();
-    }
-}
-```
-
-The evaluator builds its own `IChatClient` — it is a separate "judge" model call, independent from the transportation agent it is grading.
-
-Add the judge instructions and the structured verdict it should return:
-
-```csharp
-public const string DefaultInstructions =
-    "You are an evaluator. You are given the agent's latest response. " +
-    "Decide whether the agent has fully completed his task of making a booking for the customer. " +
-    "Set 'answered' to true if the request has been fully addressed, or false if more work is still required. " +
-    "When 'answered' is false, use 'gapAnalysis' to explain what is still missing or what work remains.";
-
-private class EvalVerdict
-{
-    public bool Answered { get; set; }
-    public string? GapAnalysis { get; set; }
-}
-```
-
-Now implement `EvaluateAsync`, the method `LoopEvaluator` calls after every agent turn:
-
-```csharp
-public override async ValueTask<LoopEvaluation> EvaluateAsync(LoopContext context, CancellationToken cancellationToken = default)
-{
-    List<ChatMessage> judgeMessages =
-    [
-        new ChatMessage(ChatRole.System, this._instructions),
-        new ChatMessage(ChatRole.User, [new TextContent($"\n\n## Agent's latest response:\n{context.LastResponse.Text}")]),
-    ];
-
-    ChatResponse<EvalVerdict> response = await this._EvaluatorClient
-        .GetResponseAsync<EvalVerdict>(judgeMessages, cancellationToken: cancellationToken)
-        .ConfigureAwait(false);
-
-    if (response.TryGetResult(out EvalVerdict? verdict) && verdict is not null && verdict.Answered)
-    {
-        return LoopEvaluation.Stop();
-    }
-
-    return LoopEvaluation.Continue("Your previous response did not fully address the original request. Please continue.");
-}
-```
-
-- `context.LastResponse.Text` is the transportation agent's most recent reply.
-- `GetResponseAsync<EvalVerdict>` asks the model for **structured output** matching `EvalVerdict`, so you get a typed `Answered`/`GapAnalysis` result instead of parsing free text.
-- `LoopEvaluation.Stop()` ends the loop; `LoopEvaluation.Continue(feedback)` feeds the agent another turn with the feedback message, telling it what's still missing.
-
-> 💡 The completed sample also adds a text-marker fallback (`VERDICT: DONE` / `VERDICT: MORE`) for models that don't support structured output. It's optional, but useful if you switch models.
-
----
-
-## Step 6: Wrap the agent in a `LoopAgent`
-
-**Goal:** Make the transportation agent keep running — including further `AskForUserInput` round-trips — until the `BookingEvaluator` confirms the booking is done.
-
-At the end of `CreateTransportationAgent`, instead of returning the plain agent, wrap it:
-
-```csharp
-AIAgent loopAgent = new LoopAgent(
-    innerAgent: agent,
-    evaluator: new BookingEvaluator(config),
-    options: new LoopAgentOptions()
-);
-return loopAgent;
-```
-
-`LoopAgent` runs `innerAgent`, hands its response to the `evaluator`, and — as long as the evaluator returns `Continue` — runs the inner agent again with the evaluator's feedback appended, instead of returning control to the caller.
-
----
-
-## Step 7: Run the agent through a session
-
-**Goal:** Preserve conversation state across the multiple turns the loop and the `AskForUserInput` tool now require.
-
-Update `LetAgentFindRide` to create a session and run the agent against it, instead of calling `RunAsync(question)` directly:
-
-```csharp
-var transportationAgent = CreateTransportationAgent(config);
-
-var session = await transportationAgent.CreateSessionAsync();
-List<ChatMessage> input = [new ChatMessage(ChatRole.User, question)];
-
-var response = await transportationAgent.RunAsync(input, session);
-
-AgentResponsePrinter.PrintResponse(response);
-```
-
-A session keeps the full message history — including tool calls, `AskForUserInput` answers, and the evaluator's feedback loop — attached to a single conversation, so every internal turn the `LoopAgent` runs has the right context.
-
----
-
-## Step 8: Run and interact
-
-Run the app:
+Run the application:
 
 ```powershell
 dotnet run --project module-04-agentic.csproj
 ```
 
-The agent now searches for rides, and — instead of just printing "would you like me to book this?" as text — calls `AskForUserInput` and waits for your answer on the console. Once you confirm a ride, the `BookingEvaluator` checks the result; if it isn't satisfied yet, the loop continues automatically with feedback until the booking is confirmed.
+### 🎯 Expected interactive flow:
+1. The agent searches for available rides using `GetAvailableRides`.
+2. Instead of printing plain text and stopping, it calls `AskForUserInput` and prints the 3 ride options to your console.
+3. The console pauses and waits for your input. Type your choice (e.g., `Option 1` or `UberX`) and press **Enter**.
+4. The agent receives your selection via the tool result and calls `BookARide`.
+5. The `BookingEvaluator` evaluates the updated turn, detects that `BookARide` succeeded, and returns `LoopEvaluation.Stop()`.
+6. The loop finishes cleanly with the ride confirmed!
 
 ---
 
