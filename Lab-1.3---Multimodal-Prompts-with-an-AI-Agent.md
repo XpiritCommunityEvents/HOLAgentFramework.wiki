@@ -58,6 +58,8 @@ This is the agent's system-level instructions — they set the persona and the t
    
 **Goal:** Read the map image into memory so it can be attached to a chat message.
 
+First, take a look at the image `SanDiego-Area.png` in the exercise folder. This is a snapshot of the San Diego area. We will use this image to make the LLM get some venues in the neighborhood.
+
 ```csharp
 string imagePath = File.Exists(Path.Combine(AppContext.BaseDirectory, "SanDiego-Area.png"))
     ? Path.Combine(AppContext.BaseDirectory, "SanDiego-Area.png")
