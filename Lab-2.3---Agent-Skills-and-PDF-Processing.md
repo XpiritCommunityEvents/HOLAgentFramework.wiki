@@ -40,7 +40,7 @@ Notice the pattern: `DownloadFile` is registered exactly like the tools in Lab 2
 
 **Goal:** Register the PDF skill itself with the agent, and control how much the skill is allowed to do without asking for permission first.
 
-Create an `AgentSkillsProvider` with the following settings:
+Underneath the tools registration, create an `AgentSkillsProvider` with the following settings:
 
 ```csharp
 var skillsPath = Path.Combine(AppContext.BaseDirectory, "skills");
@@ -78,6 +78,18 @@ Multiple context providers can be combined in this list; each one contributes it
 
 In the snippet above, skill Loading approval remains enabled, while the sample code allows the trusted skill scripts and resources to run without an extra prompt. Detailed errors make missing Python dependencies or script failures visible.
 
+## Make sure the PDF skill can execute
+The PDF skill uses Python scripts to actually do the work. The Devcontainer has Python installed including 2 packages required by the PDF skill. Without these packages, the skill cannot work.
+
+Execute these lines in the same terminal window to ensure the packages are installed and added to the PATH.
+
+```
+python3 -m venv /home/vscode/.venv
+/home/vscode/.venv/bin/python -m pip install --upgrade pip
+/home/vscode/.venv/bin/python -m pip install pypdf pdfplumber
+export PATH="/home/vscode/.venv/bin:$PATH"
+```
+
 ## Try the PDF workflow
 
 **Goal:** See the download tool and the PDF skill work together end to end, from a URL in a chat message to extracted ticket details.
@@ -85,8 +97,10 @@ In the snippet above, skill Loading approval remains enabled, while the sample c
 Run the application and paste a public PDF URL into a prompt, for example:
 
 ```text
-I have tickets to Martin Garrix. You can find them here:
+I have tickets to Martin Garrix. You can find them here:  
+
 https://github.com/vriesmarcel/vslive-2026-vegas-sk/blob/main/CT4EB6AF_mobile_267842.pdf
+  
 Please inspect the ticket and tell me the artist, venue, date, and ticket number.
 ```
 
