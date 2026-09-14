@@ -10,9 +10,9 @@ This first version deliberately uses one complete, known document. In the next t
 
 ### Steps
 
-1. In the **Solution Explorer**, right-click `exercises/module3/start/module-rag-start.slnx` and select **Open Solution**.
+1. In the **Solution Explorer**, right-click `exercises/module3/start/module-rag-start.slnx` and select **Switch Solution**. This sets the context to use this solution and enables you to use the debug command on the project. 
 
-2. Open `appsettings.json` and replace `[[foundryname]]` with the Azure OpenAI resource name supplied by your instructor. Keep the configuration key spelled exactly as `Endpoint`:
+2. Open `appsettings.json` and ensure that the `Endpoint` value contains the correct Azure OpenAI resource name supplied by your instructor. Keep the configuration keys spelled exactly as below:
 
     ```json
     {
@@ -25,14 +25,16 @@ This first version deliberately uses one complete, known document. In the next t
     }
     ```
 
-3. From the starter project directory, store the API key in .NET User Secrets. Replace `<key>` with the value supplied to you:
+3. Right click the project in the **Solution Explorer** and select **Manage User Secrets**. This will open the `secrets.json` file where you can store your API key securely:
 
-    ```pwsh
-    cd exercises/module3/start
-    dotnet user-secrets set "OpenAI:ApiKey" "<key>" --project ./module-rag-start.csproj
+    ```json
+    {
+      "OpenAI": {
+        "ApiKey": "<your-api-key>"
+      }
+    }
     ```
-
-    Do not put the real key in `appsettings.json` or commit it to version control.
+    if all is well it should already show your key, since all projects in the solution share the same user secrets.
 
 4. Review `Program.cs`. The starter already loads the configuration, creates an OpenAI `ChatClient`, adapts it to `IChatClient`, and then creates an `AIAgent`. It also validates the three settings used in this lab:
 
@@ -42,7 +44,7 @@ This first version deliberately uses one complete, known document. In the next t
     var token = config["OpenAI:ApiKey"] ?? throw new InvalidOperationException("OpenAI:ApiKey is not configured.");
     ```
 
-> 💡 The code in the checked-in exercise uses `../../../../datasets/venue-policies`. That path is relative to the Debug output directory, `bin/Debug/net10.0`. Run the application with the debugger, or use the terminal commands in the **Run the application** section below.
+> 💡 Note: in this exercise, we are going to use the data that is available in the folder  `../../../../datasets/venue-policies`. That path is relative to the Debug output directory, `bin/Debug/net10.0`. Run the application with the debugger, or use the terminal commands in the **Run the application** section below.
 
 ## Build RAG with one document
 
@@ -78,7 +80,7 @@ This first version deliberately uses one complete, known document. In the next t
 
     A model can produce a plausible answer to this question from its general knowledge, but that answer is not necessarily based on the current AFAS Live policy.
 
-3. Still inside `RAG_with_single_prompt`, load the relevant Markdown document and pass it to a helper method together with the question:
+3. in the same function we are now implementing the download of the policy document,and then pass it to the LLM together with the question.  Start by implementing the load of the text from the file and then pass this data to a function that we don't have yet called `GetResponseOnQuestion` that we pass in the agent, the question, and the policy context:
 
     ```csharp
     var policyContext = File.ReadAllText("../../../../datasets/venue-policies/AFAS_Live.md");
@@ -88,9 +90,9 @@ This first version deliberately uses one complete, known document. In the next t
     Console.WriteLine(response);
     ```
 
-    In this first RAG implementation, your application performs the retrieval step itself: it selects and reads the complete `AFAS_Live.md` file.
+    In this first RAG implementation, you see that your application performs the retrieval step itself and it is dedicated to the question. 
 
-4. Add `GetResponseOnQuestion` to the same class:
+4. Add `GetResponseOnQuestion` function to the same class and give it the following signature and implementation:
 
     ```csharp
     private static async Task<string> GetResponseOnQuestion(AIAgent agent, string question, string policyContext)
@@ -140,13 +142,7 @@ This first version deliberately uses one complete, known document. In the next t
 
 2. Start it from the Debug output directory so the dataset path resolves exactly as written:
 
-    ```pwsh
-    Push-Location ./bin/Debug/net10.0
-    dotnet ./module-rag-start.dll
-    Pop-Location
-    ```
-
-    Alternatively, start a Debug session for `module-rag-start.csproj` in the Solution Explorer with its working directory set to `bin/Debug/net10.0`.
+start a Debug session for `module-rag-start.csproj` in the Solution Explorer with its working directory set to `bin/Debug/net10.0`.
 
 3. Verify that the response refers to the supplied AFAS Live policy. Try a different question about that venue and see whether the answer remains grounded in the document.
 
