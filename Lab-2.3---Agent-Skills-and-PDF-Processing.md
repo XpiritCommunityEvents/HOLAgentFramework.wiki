@@ -1,6 +1,6 @@
 # Lab 2.3 - Agent Skills and PDF Processing
 
-In this lab, you will extend the Agent Skills integration so a skill can work with a PDF supplied by the user. The skill instructions and Python scripts are already provided in `exercises/module2/start/skills/pdf`; the exercise is to wire the skill into the agent and provide the application capabilities it needs.
+In this lab, you will implement the Agent Skills integration so a skill can work with a PDF supplied by the user. The skill instructions and Python scripts are already provided in `exercises/module2/start/skills/pdf`; the exercise is to wire the skill into the agent and provide the application capabilities it needs.
 
 Continue from the previous lab. The starter project already contains `PdfSkillSupport.cs`, the PDF skill instructions, and the Python scripts. Do not recreate those files. The completed state is `exercises/module2/completed/exercise-03`.
 
@@ -52,7 +52,7 @@ using var skillsProvider = new AgentSkillsProvider(
     scriptRunner: PdfSkillSupport.RunPythonScriptAsync);
 ```
 
-Keep it in `ChatClientAgentOptions.AIContextProviders`:
+Add it in `ChatClientAgentOptions.AIContextProviders`:
 
 ```csharp
 AIContextProviders =
@@ -61,6 +61,8 @@ AIContextProviders =
     skillsProvider
 ],
 ```
+
+Note: the `MyContextProvider` can be removed if you're annoyed by the Pirate talk.
 
 Loading approval remains enabled, while the supplied workshop configuration allows the trusted skill scripts and resources to run without an extra prompt. Detailed errors make missing Python dependencies or script failures visible.
 
