@@ -32,7 +32,7 @@ The SDK in Lab 1.1 accepted a base endpoint and built the full request path inte
 }
 ```
 
-## Step 3: Add a logging HTTP handler
+## Step 2: Add a logging HTTP handler
 
 **Goal:** See the exact request and response payloads that travel between your app and the model, without attaching a network sniffer.
 
@@ -42,7 +42,7 @@ A `DelegatingHandler` sits in the middle of the `HttpClient` pipeline. It reads 
 
 ---
 
-## Step 4: Build the HttpClient and add authentication
+## Step 3: Build the HttpClient and add authentication
 
 **Goal:** Wire the logging handler into an `HttpClient` and authenticate with the API key.
 
@@ -61,7 +61,7 @@ httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue(
 
 ---
 
-## Step 5: Build the chat-completions request body by hand
+## Step 4: Build the chat-completions request body by hand
 
 **Goal:** Understand the shape of the JSON payload the REST API expects, since the SDK is no longer building it for you.
 
@@ -91,7 +91,7 @@ This anonymous object mirrors the OpenAI-compatible chat-completions schema:
 
 ---
 
-## Step 6: Send the request and read the response
+## Step 5: Send the request and read the response
 
 **Goal:** Serialize the request, post it to the endpoint, and read back the raw response body.
 
@@ -116,7 +116,7 @@ response.EnsureSuccessStatusCode();
 
 ---
 
-## Step 8: Run the app and inspect the wire traffic
+## Step 6: Run the app and inspect the wire traffic
 
 1. Run the app:
 

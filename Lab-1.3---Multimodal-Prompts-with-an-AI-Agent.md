@@ -74,7 +74,7 @@ The path check handles both `dotnet run` (where the working directory may differ
 
 ## Step 4: Create the agent
 
-**Goal:** Turn a plain chat client into an `AIAgent` with the instructions from Step 4.
+**Goal:** Turn a plain chat client into an `AIAgent`.
 
 ```csharp
 var agent = new AzureOpenAIClient(new Uri(endpoint), new ApiKeyCredential(apiKey))
