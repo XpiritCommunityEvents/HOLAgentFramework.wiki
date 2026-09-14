@@ -86,7 +86,7 @@ Next, inspect `src/GloboTicket/catalog/MCP/CatalogTool.cs`. Its five public MCP 
 
 The methods are annotated with `[McpServerTool(ReadOnly = true, Destructive = false)]`. They validate user-controlled input, cap list results at 20, propagate cancellation, and return assistant-readable `ContentBlock` values. The underlying `SqlEventRepository` performs no-tracking, ordered Entity Framework Core queries and includes venue information in event results.
 
-> 💡 This is the permanent GloboTicket MCP integration foreshadowed in [Lab 2.3](Lab-2.3---Model-Context-Protocol-integration). In this lab, you consume the supplied server rather than build another one.
+> 💡 This is the permanent GloboTicket MCP integration foreshadowed in [Lab 2.4](Lab-2.4---Model-Context-Protocol-integration). In this lab, you consume the supplied server rather than build another one.
 
 ## Connect the frontend to MCP and OpenAI
 

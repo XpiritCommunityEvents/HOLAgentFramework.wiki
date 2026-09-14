@@ -22,56 +22,70 @@ The hosted GitHub MCP server accepts a GitHub token. Keep the token in .NET User
     gh auth token
     ```
 
-3. Store it as a user secret:
+3. Store it as a user secret. Run this from the exercise directory:
 
     ```pwsh
-    dotnet user-secrets set "GitHubToken" "<token>" -p .\module-02-exercise-04.csproj
+    dotnet user-secrets set "GitHubToken" "<token>"
     ```
+
+Do not paste the token into `appsettings.json`, `Program.cs`, or the wiki.
 
 ## Connect the GitHub MCP server
 
-1. Add the client package:
+The exercise project already references `ModelContextProtocol.Core`. If you are wiring this into another project, add it with:
 
-    ```pwsh
-    dotnet add package ModelContextProtocol.Core
-    ```
+```pwsh
+dotnet add package ModelContextProtocol.Core
+```
 
-2. Add `using ModelContextProtocol.Client;` to `Program.cs`.
-3. Read `GitHubToken` from configuration and create an `McpClient` using GitHub's endpoint:
+Add this using directive to `Program.cs`:
 
-    ```csharp
-    var githubToken = configuration["GitHubToken"]
-        ?? throw new InvalidOperationException("Set GitHubToken in user secrets.");
+```csharp
+using ModelContextProtocol.Client;
+```
 
-    await using McpClient mcpClient = await McpClient.CreateAsync(
-        new HttpClientTransport(new HttpClientTransportOptions
+Read the secret and create the client after the existing local tools have been created:
+
+```csharp
+var githubToken = configuration["GitHubToken"]
+    ?? throw new InvalidOperationException(
+        "Set GitHubToken in user secrets.");
+
+await using McpClient mcpClient = await McpClient.CreateAsync(
+    new HttpClientTransport(new HttpClientTransportOptions
+    {
+        Name = "GitHub",
+        Endpoint = new Uri("https://api.githubcopilot.com/mcp/"),
+        AdditionalHeaders = new Dictionary<string, string>
         {
-            Name = "GitHub",
-            Endpoint = new Uri("https://api.githubcopilot.com/mcp/"),
-            AdditionalHeaders = new Dictionary<string, string>
-            {
-                ["Authorization"] = $"Bearer {githubToken}"
-            }
-        }));
-    ```
+            ["Authorization"] = $"Bearer {githubToken}"
+        }
+    }));
+```
 
-4. List the tools advertised by the server and append them to the existing local tool list:
+List the server tools and append them to the existing local tool list:
 
-    ```csharp
-    tools.AddRange(await mcpClient.ListToolsAsync());
-    ```
+```csharp
+tools.AddRange(await mcpClient.ListToolsAsync());
+```
 
 `McpClientTool` is already an `AITool`, so no plugin conversion is needed. Keep the MCP client alive for the duration of the chat loop with `await using`.
 
+Add this sentence to the agent instructions:
+
+```text
+Use the GitHub tools for repository and issue requests when they are relevant.
+```
+
 ## Use the MCP tools
 
-Add an instruction telling the agent to use the GitHub tools for repository and issue requests. Run the application and ask it to list the open issues in your workshop repository:
+Run the application and ask it to list the open issues in your workshop repository:
 
 ```text
 List the open issues in XpiritCommunityEvents/attendee-workshopAF-<your GitHub handle>.
 ```
 
-If the repository is disposable, ask the assistant to create an issue with a title and description. Explicitly request no labels and no assignees, then verify the returned URL in GitHub.
+If the repository is disposable, ask the assistant to create an issue with a title and description. Explicitly request no labels and no assignees, then verify the returned URL in GitHub. Approve the tool call if the approval loop asks for confirmation.
 
 The local discount, current-time, and PDF tools remain available alongside the GitHub tools. Agent Framework routes MCP calls through the same tool-calling and approval flow.
 

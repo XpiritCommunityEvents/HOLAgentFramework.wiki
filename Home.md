@@ -28,9 +28,9 @@ The workshop is organized into six numbered modules, starting with Module 0. You
 
 ### Module 2: Backstage with Agent Framework
 
-- [[Lab 2.1 - Turning Prompts into Conversations|Lab-2.1-‐-Inspecting-Tool-Calling]]
-- [[Lab 2.2 - Tools and Function Calling|Lab-2.2---Turning-Prompts-into-Conversations]]
-- [[Lab 2.3 - Agent Skills and PDF Processing|Lab-2.3---Plugins-and-Function-Calling]]
+- [[Lab 2.1 - Turning Prompts into Conversations|Lab-2.1---Turning-Prompts-into-Conversations]]
+- [[Lab 2.2 - Tools and Function Calling|Lab-2.2---Tools-and-Function-Calling]]
+- [[Lab 2.3 - Agent Skills and PDF Processing|Lab-2.3---Agent-Skills-and-PDF-Processing]]
 - [[Lab 2.4 - Model Context Protocol integration|Lab-2.4---Model-Context-Protocol-integration]]
 
 ### Module 3: Amplify Performance with Retrieval Augmented Generation
