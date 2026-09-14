@@ -130,25 +130,6 @@ AIContextProviders = [new MyContextProvider()],
 
 Try asking for a music recommendation and observe the extra application-provided context.
 
-The starter project also contains the `music-recommender` Agent Skill. Add an `AgentSkillsProvider` next to the context provider:
-
-```csharp
-var skillsPath = Path.Combine(AppContext.BaseDirectory, "skills");
-using var skillsProvider = new AgentSkillsProvider(skillsPath);
-```
-
-Then register both providers:
-
-```csharp
-AIContextProviders =
-[
-    new MyContextProvider(),
-    skillsProvider
-],
-```
-
-Ask for music recommendations and verify that the skill is loaded when its description matches the request.
-
 ## Optional: request a typed response
 
 The starter project already includes `TicketSummary.cs`. Temporarily replace the streaming loop with:
