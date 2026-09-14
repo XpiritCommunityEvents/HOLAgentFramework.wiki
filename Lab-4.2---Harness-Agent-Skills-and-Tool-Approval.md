@@ -1,4 +1,4 @@
-# Lab 4.2 - Skills and Tool Approval
+# Lab 4.2 - Harness Agents, Skills and Tool Approval
 
 In this lab, you extend the transportation agent from Lab 4.1 into a **Harness agent** that books both a ride and a hotel, reads a PDF concert ticket to figure out the event details, and requires explicit user approval before it books anything.
 
@@ -256,18 +256,5 @@ dotnet run --project module-04-agentic.csproj
 Watch the agent: it calls `DownloadFile` on the ticket URL, loads the `pdf` skill and runs `extract_text.py` to read the event details, looks up hotel rooms and rides, and **stops to ask for your `y/n` approval** before actually booking either one.
 
 ---
-
-## Expected success criteria
-
-- The agent downloads and reads the PDF ticket via the `pdf` skill instead of guessing its contents.
-- Both `BookARide` and `BookRoom` pause with a visible `Approve ... ? (y/n)` prompt before executing.
-- The conversation ends once both a hotel and a ride are booked (or you cancel).
-
-## Troubleshooting
-
-- `ModuleNotFoundError` from a script means the required Python packages aren't installed: `python -m pip install pypdf pdfplumber`.
-- If no approval prompt appears before a booking, confirm the booking functions are wrapped in `new ApprovalRequiredAIFunction(...)` and `DisableToolAutoApproval = true` is set.
-- If the agent tries the wrong PDF script, check the instructions text from Step 5 — it explicitly restricts the agent to `extract_text.py` for tickets.
-- Compare your files against `exercises/module4/completed/exercise-02/` if you get stuck.
 
 This concludes Lab 4.2.

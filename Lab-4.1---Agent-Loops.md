@@ -1,4 +1,4 @@
-# Lab 4.1 - Human-in-the-Loop and Agent Loops
+# Lab 4.1 - Agent Loops
 
 In this lab, you extend the transportation agent from a single-shot function-calling agent into an agent that can ask the user questions mid-conversation, and that keeps running in a loop until a booking is actually confirmed.
 
@@ -223,17 +223,5 @@ dotnet run --project module-04-agentic.csproj
 The agent now searches for rides, and — instead of just printing "would you like me to book this?" as text — calls `AskForUserInput` and waits for your answer on the console. Once you confirm a ride, the `BookingEvaluator` checks the result; if it isn't satisfied yet, the loop continues automatically with feedback until the booking is confirmed.
 
 ---
-
-## Expected success criteria
-
-- The agent asks for confirmation via a visible `AskForUserInput` prompt, not as trailing chat text.
-- You can answer on the console and the agent continues the conversation using that answer.
-- The loop stops automatically once a ride has been booked.
-
-## Troubleshooting
-
-- If you get warning/error `MAAI001`, make sure the `#pragma warning disable/restore MAAI001` pair wraps the `LoopAgent`/`LoopEvaluator` usage.
-- If the loop never stops, check that `BookingEvaluator` is being constructed with a valid `OpenAI:Model`/`OpenAI:EndPoint`/`OpenAI:ApiKey` — it uses its own `IChatClient`, separate from the transportation agent.
-- Compare your files against `exercises/module4/completed/exercise-01/` if you get stuck.
 
 This concludes Lab 4.1.
