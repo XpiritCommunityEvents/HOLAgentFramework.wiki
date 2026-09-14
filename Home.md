@@ -41,7 +41,8 @@ The workshop is organized into six numbered modules, starting with Module 0. You
 
 ### Module 4: Orchestration of AI Agents
 
-> ⚠️ Module 4 is still being updated and is not part of the current workshop. Please skip it for now.
+- [[Lab-4.1 - Human-in-the-Loop and Agent Loops|Lab-4.1---Human-in-the-Loop-and-Agent-Loops]]
+- [[Lab-4.2 - Hotel Booking, PDF Skills, and Tool Approval|Lab-4.2---Hotel-Booking,-PDF-Skills,-and-Tool-Approval]]
 
 ### Module 5: Agent Framework in Concert
 
