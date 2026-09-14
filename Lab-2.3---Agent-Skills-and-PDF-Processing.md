@@ -4,15 +4,9 @@ In this lab, you will implement the Agent Skills integration so a skill can work
 
 Continue from the previous lab. The starter project already contains `PdfSkillSupport.cs`, the PDF skill instructions, and the Python scripts. Do not recreate those files. The completed state is `exercises/module2/completed/exercise-03`.
 
-## Prepare the PDF skill
+## Inspect the PDF skill
 
-Install the Python packages used by the supplied scripts:
-
-```pwsh
-python -m pip install pypdf pdfplumber
-```
-
-Review `skills/pdf/SKILL.md` to understand which PDF operations the skill supports. Do not recreate the supplied skill files or `PdfSkillSupport.cs`; that support class is provided for you.
+Review `skills/pdf/SKILL.md` to understand which PDF operations the skill supports. Also have a look at the other files in the PDF skill package. Finally, have a look at `PdfSkillSupport.cs`, which implements script execution logic for the Python scripts; that support class is provided for you.
 
 ## Add the download tool
 
@@ -36,7 +30,7 @@ This lets the agent download a PDF from a public HTTP or HTTPS URL into the appl
 
 ## Run skill scripts
 
-Replace the simple `AgentSkillsProvider` from Lab 2.1 with this configured provider:
+Create an `AgentSkillsProvider` with the following settings:
 
 ```csharp
 var skillsPath = Path.Combine(AppContext.BaseDirectory, "skills");
@@ -62,9 +56,9 @@ AIContextProviders =
 ],
 ```
 
-Note: the `MyContextProvider` can be removed if you're annoyed by the Pirate talk.
+> 💡 Note: the `MyContextProvider` can be removed if you're getting annoyed by the Pirate talk.
 
-Loading approval remains enabled, while the supplied workshop configuration allows the trusted skill scripts and resources to run without an extra prompt. Detailed errors make missing Python dependencies or script failures visible.
+In the snippet above, skill Loading approval remains enabled, while the sample code allows the trusted skill scripts and resources to run without an extra prompt. Detailed errors make missing Python dependencies or script failures visible.
 
 ## Try the PDF workflow
 
