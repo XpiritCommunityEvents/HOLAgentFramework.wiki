@@ -119,6 +119,7 @@ Console.WriteLine();
 
 - `RunStreamingAsync` returns an `IAsyncEnumerable<AgentResponseUpdate>` instead of a single awaited result. Each `update` is a small chunk of the response as it becomes available from the model.
 - `AgentResponseHelper.HandleResponseUpdate(update)` (already provided in the starter project) writes each chunk to the console as it arrives, giving the familiar "typing" effect you see in chat UIs.
+- Open `AgentResponseHelper.cs` and inspect the `HandleResponseUpdate` method. Notice that an update can contain different content types—not just text—and that the helper handles each supported type appropriately.
 - The trailing `Console.WriteLine()` adds a newline after the streamed text finishes, before the loop prompts for the next input.
 
 
