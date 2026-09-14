@@ -60,6 +60,19 @@ This first version deliberately uses one complete, known document. In the next t
 
     public class ChatWithRag
     {
+        private string policyPath = "";
+
+        public ChatWithRag()
+        {
+            //Make sure it works on Linux and Windows
+            var path = Assembly.GetExecutingAssembly().Location;
+            Console.WriteLine($"Assembly path: {path}");
+
+            //Point to the datasets directory containing the venue policies
+            policyPath = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, "../../../../datasets/venue-policies/");
+            Console.WriteLine($"Venue policy path: {policyPath}");
+        }
+    
     }
     ```
 
@@ -83,7 +96,15 @@ This first version deliberately uses one complete, known document. In the next t
 3. in the same function we are now implementing the download of the policy document,and then pass it to the LLM together with the question.  Start by implementing the load of the text from the file and then pass this data to a function that we don't have yet called `GetResponseOnQuestion` that we pass in the agent, the question, and the policy context:
 
     ```csharp
-    var policyContext = File.ReadAllText("../../../../datasets/venue-policies/AFAS_Live.md");
+    //Make sure it works on Linux and Windows
+    var path = Assembly.GetExecutingAssembly().Location;
+    Console.WriteLine($"Assembly path: {path}");
+
+    //Point to the datasets directory containing the venue policies
+    var policyPath = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, "../../../../datasets/venue-policies/");
+    Console.WriteLine($"Venue policy path: {policyPath}");
+
+    var policyContext = File.ReadAllText(Path.Combine(policyPath, "AFAS_Live.md"));
     var response = await GetResponseOnQuestion(agent, question, policyContext);
 
     Console.WriteLine("******** RESPONSE WITH ONE POLICY ***********");

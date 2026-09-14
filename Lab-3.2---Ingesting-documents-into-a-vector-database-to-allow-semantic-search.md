@@ -66,11 +66,10 @@ The vector store itself is recreated each time the application starts. To avoid 
         var chunker = StructureChunker.CreateStructureFirst();
         List<PolicyFilePart> files = [];
         ulong key = 0;
-        var directory = "../../../../datasets/venue-policies";
 
-        foreach (var file in GetFileListOfPolicyDocuments(directory))
+        foreach (var file in GetFileListOfPolicyDocuments(policyPath))
         {
-            var fullFileName = Path.Combine(directory, file);
+            var fullFileName = Path.Combine(policyPath, file);
 
             // Mimic persistent storage using JSON serialization. A real application
             // would normally use a database-backed vector store.
