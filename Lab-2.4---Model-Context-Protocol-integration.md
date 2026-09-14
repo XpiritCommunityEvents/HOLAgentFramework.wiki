@@ -6,6 +6,8 @@ Continue from the previous lab. The completed state is `exercises/module2/comple
 
 ## Set up authentication
 
+**Goal:** Get a GitHub token into the app the same safe way you stored the API key in Lab 1.1 — through .NET User Secrets, never in source control.
+
 The hosted GitHub MCP server accepts a GitHub token. Keep the token in .NET User Secrets rather than in source control.
 
 1. Sign in with the GitHub CLI:
@@ -14,7 +16,10 @@ The hosted GitHub MCP server accepts a GitHub token. Keep the token in .NET User
     gh auth login
     ```
 
+
     Complete the sign-in process using **Login with a web browser**.
+
+    If you are running from the codespace, you are already logged in and you can skip this step.
 
 2. Retrieve the token:
 
@@ -44,7 +49,7 @@ Add this using directive to `Program.cs`:
 using ModelContextProtocol.Client;
 ```
 
-Read the secret and create the client after the existing local tools have been created:
+Underneath the creation of the Tools list, add the MCPClient. Read the secret and create the client after the existing local tools have been created:
 
 ```csharp
 var githubToken = configuration["GitHubToken"]
