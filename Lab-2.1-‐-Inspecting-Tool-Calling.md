@@ -1,165 +1,46 @@
-# Lab 2.1 - Inspecting Tool Calling
+# Lab 2.1 - Turning Prompts into Conversations
 
-In this lab, we will inspect the raw request and response exchanged with the model when a tool is declared. The application will describe a weather function in the request, but it will not implement or execute that function yet.
+In this lab, you will replace a one-shot model call with an Agent Framework agent. You will create a session so the agent can remember earlier turns, stream its responses, and provide additional context through an `AIContextProvider`.
 
-This is an intentionally low-level exercise. The goal is to see the boundary between your application and the model:
+The starter project is `exercises/module2/start`. It already contains the application setup and supporting files used by later steps. Add your work to `Program.cs`; use `exercises/module2/completed/exercise-01` to compare the finished result.
 
-- Your application declares what a tool can do.
-- The model decides whether the tool is useful and proposes a call.
-- Your application is responsible for executing the tool and sending the result back.
+## Create an agent
 
-The completed sample is `demos/module-02/demo-01`.
+1. Create an `AIAgent` from the `IChatClient` that is already initialized in the starter project.
+2. Give the agent the GloboTicket role and instructions:
 
-> 💡 If you want to step through your program, set a breakpoint and run it by right-clicking the project in **Solution Explorer** and choosing **Debug > Start New Instance**.
+   - Help customers with concert tickets.
+   - Be warm, concise, and honest when information is unavailable.
+   - Load an available skill when its description matches the request.
 
-## Run the request without a tool
+3. Create an `AgentSession` with `agent.CreateSessionAsync()`.
+4. Add a console loop that reads a prompt and sends it to the agent.
 
-### Steps
+Start with `RunAsync` and print `response.Text`. Ask:
 
-1. Open `demos/module-02/demo-01/Program.cs`. The program creates an OpenAI-compatible chat-completions request with the following user message:
+```text
+My name is <your name>
+Tell me my name
+```
 
-    ```text
-    What is the weather in San Diego?
-    ```
+Without a shared session, the second request is independent. Pass the same `AgentSession` to every call and repeat the test. The agent should now retain the earlier turn.
 
-2. From the repository root, run the demo:
+## Add run options
 
-    ```pwsh
-    dotnet run --project .\demos\module-02\demo-01\module-02-demo-01.csproj
-    ```
+Create a `ChatClientAgentRunOptions` containing a few run-specific `ChatOptions`, such as temperature, top-p, and maximum output tokens. Pass it to `RunAsync` and observe how it affects an individual call without changing the agent configuration. Remove the temporary options when you are done.
 
-3. Inspect the **HTTP REQUEST** section written by `LoggingHandler`. The request contains the model and `messages`, but there is no `tools` property.
+## Stream the response
 
-4. Inspect the **HTTP RESPONSE** section. Because the model has not been given a weather tool, it can only answer from its own knowledge. It may explain that it cannot provide current weather information, or it may provide an unreliable answer. The important observation is that no tool call can be returned when no tool has been declared.
+Replace the non-streaming call with `RunStreamingAsync`. Write each `AgentResponseUpdate` as it arrives, then print a newline after the stream completes. The session must continue to be reused for each prompt.
 
-## Declare a weather tool
+## Provide application context
 
-**Goal:** Add a function declaration to the request body without adding an implementation.
+Create a `MyContextProvider` and register it in `ChatClientAgentOptions.AIContextProviders`. The provider demonstrates that application-controlled instructions and messages can be added to an agent run. Try a music-related request and observe how the context influences the answer.
 
-### Steps
+The starter project also contains the `music-recommender` Agent Skill. Configure an `AgentSkillsProvider` for the `skills` folder and add it to the agent's context providers. Ask for music recommendations and verify that the skill is loaded when its description matches the request.
 
-1. In `Program.cs`, locate the `requestBody` object. Uncomment the `tools` property with its function declaration:
+## Optional: request a typed response
 
-    ```csharp
-    tools = new[]
-    {
-        new
-        {
-            type = "function",
-            function = new
-            {
-                name = "get_local_weather",
-                description = "Get the current local weather in a specified location.",
-                parameters = new
-                {
-                    type = "object",
-                    properties = new
-                    {
-                        unit = new
-                        {
-                            type = "string",
-                            description = "The temperature unit to use.",
-                            @enum = new[] { "celsius", "fahrenheit" }
-                        },
-                        location = new
-                        {
-                            type = "string",
-                            description = "The location to get the weather for.",
-                        }
-                    },
-                    required = new[] { "unit", "location" }
-                }
-            }
-        }
-    },
-    tool_choice = "auto",
-    ```
-
-    The declaration has four important parts:
-
-    1. `type = "function"` tells the API that this is a callable function tool.
-    2. `name` identifies the function in a future tool call.
-    3. `description` tells the model when the function is useful.
-    4. `parameters` describes the JSON arguments that the model may provide. The schema requires both a temperature `unit` and a `location`.
-
-    `tool_choice = "auto"` allows the model to decide whether to call the tool. It does not force a call for every request.
-
-2. Run the demo again:
-
-    ```pwsh
-    dotnet run --project .\demos\module-02\demo-01\module-02-demo-01.csproj
-    ```
-
-3. Inspect the request. It now contains `tools` and `tool_choice` in addition to `model` and `messages`. The function declaration is sent as JSON; no C# method was registered and no weather service was contacted.
-
-4. Inspect the response. For a tool-relevant prompt, the assistant response will normally include a `tool_calls` entry similar to this:
-
-    ```json
-    {
-      "choices": [
-        {
-          "message": {
-            "role": "assistant",
-            "content": null,
-            "tool_calls": [
-              {
-                "type": "function",
-                "function": {
-                  "name": "get_local_weather",
-                  "arguments": "{\"unit\":\"fahrenheit\",\"location\":\"San Diego\"}"
-                }
-              }
-            ]
-          },
-          "finish_reason": "tool_calls"
-        }
-      ]
-    }
-    ```
-
-    The exact argument values and the tool-call ID can vary. Focus on the shape of the response:
-
-    - `content` may be `null` because the model is asking for a tool result instead of answering directly.
-    - `function.name` matches the declared tool name.
-    - `function.arguments` is a JSON string containing values that match the declared schema.
-    - `finish_reason` is `tool_calls`, which signals that the application has more work to do.
-
-5. Notice what did **not** happen. The model did not execute `get_local_weather`, and the program did not print a real weather result. A declaration is metadata, not an implementation.
-
-## Change the prompt and observe the model's choice
-
-**Goal:** See that `tool_choice = "auto"` lets the model choose between a normal answer and a tool call.
-
-### Steps
-
-1. Change the user message to a question that does not need weather data:
-
-    ```csharp
-    content = "What is the capital of France?"
-    ```
-
-2. Run the demo and inspect the response. The model will usually return ordinary assistant content instead of a `tool_calls` entry.
-
-3. Change the message back to:
-
-    ```csharp
-    content = "What is the weather in San Diego?"
-    ```
-
-4. Run the demo again. The model should normally propose `get_local_weather`, because the request matches the function description.
-
-> 💡 Model behavior is not deterministic. The exact wording, selected temperature unit, and argument formatting can vary. The declaration and prompt provide guidance; they are not a guarantee that the model will choose the tool.
-
-## Understand the next step
-
-This lab stops immediately after the first model response so that the tool-calling boundary is visible. A complete tool-calling flow would continue with these steps:
-
-1. Parse the returned tool call.
-2. Validate the function name and arguments.
-3. Execute the corresponding application function.
-4. Add a `tool` message containing the function result.
-5. Send the conversation back to the model for a final natural-language answer.
-
-Later labs use Agent Framework abstractions to register functions, invoke them, and manage the conversation. The raw HTTP request in this lab makes the underlying protocol explicit before those abstractions hide the details.
+The project includes `TicketSummary` as a response model. Temporarily call `agent.RunAsync<TicketSummary>(prompt, session)` and print its properties instead of streaming free-form text. Restore the streaming loop afterward so the completed exercise remains conversational.
 
 This concludes lab 2.1.

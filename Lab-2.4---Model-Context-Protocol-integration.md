@@ -1,16 +1,14 @@
 # Lab 2.4 - Model Context Protocol integration
 
-Model Context Protocol (MCP) servers expose tools through a standard protocol. Because MCP client tools implement the `Microsoft.Extensions.AI` tool abstraction, Agent Framework can offer them to an agent alongside the .NET tools from the previous lab.
+Model Context Protocol (MCP) servers expose tools through a standard protocol. Because MCP client tools implement the `Microsoft.Extensions.AI` tool abstraction, Agent Framework can offer them alongside the local tools from the previous labs.
 
-In this lab, we will temporarily connect the GloboTicket assistant to GitHub's hosted MCP server and use its issue tools.
+Continue from the previous lab. The completed state is `exercises/module2/completed/exercise-04`.
 
 ## Set up authentication
 
-GloboTicket wants to use GitHub issues for customer requests. The hosted GitHub MCP server accepts a GitHub token, which we will keep in .NET User Secrets.
+The hosted GitHub MCP server accepts a GitHub token. Keep the token in .NET User Secrets rather than in source control.
 
-### Steps
-
-1. Open a terminal and sign in with the GitHub CLI:
+1. Sign in with the GitHub CLI:
 
     ```pwsh
     gh auth login
@@ -18,39 +16,28 @@ GloboTicket wants to use GitHub issues for customer requests. The hosted GitHub 
 
     Complete the sign-in process using **Login with a web browser**.
 
-2. Ask the CLI for the token associated with that login:
+2. Retrieve the token:
 
     ```pwsh
     gh auth token
     ```
 
-3. Copy the output and add it to the project's user secrets:
+3. Store it as a user secret:
 
     ```pwsh
-    dotnet user-secrets set "GitHubToken" "<token>" -p .\HolAgentFramework.csproj
+    dotnet user-secrets set "GitHubToken" "<token>" -p .\module-02-exercise-04.csproj
     ```
-
-    Do not add the token to `appsettings.json` or commit it to source control.
 
 ## Connect the GitHub MCP server
 
-The [`ModelContextProtocol.Core` package](https://www.nuget.org/packages/ModelContextProtocol.Core) provides the .NET client. GitHub hosts its remote MCP endpoint at `https://api.githubcopilot.com/mcp/`.
-
-### Steps
-
-1. Add the package to the application:
+1. Add the client package:
 
     ```pwsh
     dotnet add package ModelContextProtocol.Core
     ```
 
-2. Add this namespace to `Program.cs`:
-
-    ```csharp
-    using ModelContextProtocol.Client;
-    ```
-
-3. After creating `chatClient` and before creating the `tools` list, read the token and connect to the server:
+2. Add `using ModelContextProtocol.Client;` to `Program.cs`.
+3. Read `GitHubToken` from configuration and create an `McpClient` using GitHub's endpoint:
 
     ```csharp
     var githubToken = configuration["GitHubToken"]
@@ -68,33 +55,24 @@ The [`ModelContextProtocol.Core` package](https://www.nuget.org/packages/ModelCo
         }));
     ```
 
-    `await using` keeps the connection alive while the chat loop runs and disposes it cleanly when the application stops.
-
-4. After the existing `tools` list has been created, list the tools advertised by the server and append them:
+4. List the tools advertised by the server and append them to the existing local tool list:
 
     ```csharp
-    IList<McpClientTool> githubTools = await mcpClient.ListToolsAsync();
-    tools.AddRange(githubTools);
+    tools.AddRange(await mcpClient.ListToolsAsync());
     ```
 
-    No Semantic Kernel conversion or plugin import is required. `McpClientTool` is already an `AITool`, so it can be added directly to the same list as the functions created by `AIFunctionFactory`.
+`McpClientTool` is already an `AITool`, so no plugin conversion is needed. Keep the MCP client alive for the duration of the chat loop with `await using`.
 
-5. Extend the agent instructions with a short hint about when to use the new tools:
+## Use the MCP tools
 
-    ```txt
-    Use the available GitHub tools when the user asks you to work with a GitHub repository or its issues.
-    ```
+Add an instruction telling the agent to use the GitHub tools for repository and issue requests. Run the application and ask it to list the open issues in your workshop repository:
 
-    Make these changes before constructing the agent. `ChatOptions.Tools` receives the list when `AsAIAgent` is called.
+```text
+List the open issues in XpiritCommunityEvents/attendee-workshopAF-<your GitHub handle>.
+```
 
-6. Run the application and ask it to list the issues in your workshop repository:
+If the repository is disposable, ask the assistant to create an issue with a title and description. Explicitly request no labels and no assignees, then verify the returned URL in GitHub.
 
-    ```txt
-    List the open issues in XpiritCommunityEvents/attendee-workshopAF-<your GitHub handle>.
-    ```
-
-7. If this is a disposable workshop repository, ask the assistant to create an issue with a title and description. Be explicit that it should add no labels and no assignees. Verify the returned URL in GitHub.
-
-The model chooses a tool from the schemas returned by the MCP server. Agent Framework routes the tool call through the same function-calling pipeline used by local tools.
+The local discount, current-time, and PDF tools remain available alongside the GitHub tools. Agent Framework routes MCP calls through the same tool-calling and approval flow.
 
 This concludes lab 2.4.
