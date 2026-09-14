@@ -48,7 +48,82 @@ public static class HotelBookingFunctions
 }
 ```
 
-Copy the `Rooms` array from `exercises/module4/completed/exercise-02/HotelBookingFunctions.cs` — it's just sample data.
+Add a rooms array to `HotelBookingFunctions.cs` to provide sample data for available rooms. 
+
+```csharp
+    private static readonly AvailableRoom[] Rooms =
+    [
+        // Seattle
+        new(301, "Standard", 180, "The Edgewater Hotel", "WiFi, ocean view", "Seattle"),
+        new(302, "Deluxe", 260, "Fairmont Olympic Hotel", "WiFi, spa, room service", "Seattle"),
+        new(303, "Suite", 410, "Four Seasons Hotel Seattle", "WiFi, infinity pool, spa", "Seattle"),
+        new(304, "Standard", 160, "Hotel Theodore", "WiFi, coffee bar", "Seattle"),
+        new(305, "Deluxe", 220, "W Seattle", "WiFi, fitness center, pet friendly", "Seattle"),
+
+        // Las Vegas
+        new(401, "Standard", 150, "Bellagio Hotel & Casino", "WiFi, casino, fountain view", "Las Vegas"),
+        new(402, "Deluxe", 230, "The Venetian Resort", "WiFi, casino, gondola rides", "Las Vegas"),
+        new(403, "Suite", 450, "Wynn Las Vegas", "WiFi, spa, golf course", "Las Vegas"),
+        new(404, "Standard", 120, "Caesars Palace", "WiFi, casino, pools", "Las Vegas"),
+        new(405, "Suite", 520, "ARIAL Resort & Casino", "WiFi, modern tech, dining", "Las Vegas"),
+        new(406, "Deluxe", 290, "The Cosmopolitan of Las Vegas", "WiFi, balcony, nightlife", "Las Vegas"),
+        new(407, "Standard", 110, "MGM Grand", "WiFi, lazy river, casino", "Las Vegas"),
+        new(408, "Suite", 380, "Mandalay Bay", "WiFi, beach pool, aquarium", "Las Vegas"),
+
+        // Ibiza
+        new(501, "Deluxe", 340, "Ushuaïa Ibiza Beach Hotel", "WiFi, pool parties, stage view", "Ibiza"),
+        new(502, "Suite", 620, "Ibiza Gran Hotel", "WiFi, spa, luxury casino", "Ibiza"),
+        new(503, "Standard", 210, "Hard Rock Hotel Ibiza", "WiFi, beach access, live music", "Ibiza"),
+        new(504, "Deluxe", 450, "Nobu Hotel Ibiza Bay", "WiFi, oceanfront, fine dining", "Ibiza"),
+        new(505, "Standard", 190, "Pikes Ibiza", "WiFi, cocktail bar, boutique vibe", "Ibiza"),
+        new(506, "Suite", 580, "Six Senses Ibiza", "WiFi, infinity pool, wellness center", "Ibiza"),
+        new(507, "Deluxe", 310, "Destino Pacha Ibiza Resort", "WiFi, sunset view, DJ events", "Ibiza"),
+
+        // Amsterdam
+        new(601, "Standard", 195, "The Dylan Amsterdam", "WiFi, canal view, courtyard garden", "Amsterdam"),
+        new(602, "Deluxe", 360, "Waldorf Astoria Amsterdam", "WiFi, historic canal palace, spa", "Amsterdam"),
+        new(603, "Suite", 490, "Conservatorium Hotel", "WiFi, indoor pool, spa, museum district", "Amsterdam"),
+        new(604, "Standard", 175, "Pulitzer Amsterdam", "WiFi, canal boat tour, terrace", "Amsterdam"),
+        new(605, "Deluxe", 280, "W Amsterdam", "WiFi, rooftop pool, lounge", "Amsterdam"),
+        new(606, "Standard", 150, "Hotel Okura Amsterdam", "WiFi, Michelin dining, spa", "Amsterdam"),
+        new(607, "Deluxe", 310, "Sofitel Legend The Grand Amsterdam", "WiFi, spa, historic building", "Amsterdam"),
+
+        // Paris
+        new(701, "Suite", 750, "The Ritz Paris", "WiFi, spa, historic bar", "Paris"),
+        new(702, "Deluxe", 580, "Le Meurice", "WiFi, Tuileries garden view, dining", "Paris"),
+        new(703, "Standard", 290, "Hôtel Plaza Athénée", "WiFi, Eiffel tower view, spa", "Paris"),
+        new(704, "Suite", 820, "Four Seasons Hotel George V", "WiFi, courtyard, 3 Michelin stars", "Paris"),
+        new(705, "Standard", 220, "Mama Shelter Paris East", "WiFi, rooftop bar, modern design", "Paris"),
+
+        // New York
+        new(801, "Deluxe", 420, "The Plaza Hotel", "WiFi, Central Park view, champagne bar", "New York"),
+        new(802, "Suite", 650, "The Carlyle, A Rosewood Hotel", "WiFi, live jazz, historic charm", "New York"),
+        new(803, "Standard", 260, "The Standard, High Line", "WiFi, rooftop lounge, river view", "New York"),
+        new(804, "Deluxe", 390, "1 Hotel Central Park", "WiFi, eco-friendly, fitness center", "New York"),
+        new(805, "Suite", 540, "The NoMad Hotel", "WiFi, library bar, classic decor", "New York"),
+
+        // Tokyo
+        new(901, "Deluxe", 460, "Aman Tokyo", "WiFi, city panorama, traditional onsen", "Tokyo"),
+        new(902, "Suite", 510, "Park Hyatt Tokyo", "WiFi, Shinjuku view, indoor pool", "Tokyo"),
+        new(903, "Standard", 210, "Hotel Gracery Shinjuku", "WiFi, Godzilla view, central location", "Tokyo"),
+        new(904, "Deluxe", 370, "The Ritz-Carlton Tokyo", "WiFi, Roppongi views, club lounge", "Tokyo"),
+        new(905, "Standard", 185, "Hoshinoya Tokyo", "WiFi, hot spring, Japanese breakfast", "Tokyo"),
+
+        // London
+        new(1001, "Suite", 680, "The Savoy", "WiFi, Thames view, butler service", "London"),
+        new(1002, "Deluxe", 520, "Claridge's", "WiFi, afternoon tea, art deco style", "London"),
+        new(1003, "Standard", 240, "The Hoxton, Shoreditch", "WiFi, restaurant, vibrant lounge", "London"),
+        new(1004, "Deluxe", 410, "The Langham London", "WiFi, spa, cocktail bar", "London"),
+        new(1005, "Suite", 600, "The Shard Shangri-La", "WiFi, skyline infinity pool, skyline view", "London"),
+
+        // Rome
+        new(1101, "Deluxe", 360, "Hotel de Russie", "WiFi, terraced gardens, spa", "Rome"),
+        new(1102, "Suite", 490, "Hassler Roma", "WiFi, Spanish Steps view, terrace", "Rome"),
+        new(1103, "Standard", 210, "Hotel Eden", "WiFi, panoramic rooftop, central", "Rome"),
+        new(1104, "Deluxe", 330, "The St. Regis Rome", "WiFi, historic ballroom, butler service", "Rome")
+    ];
+}
+```
 
 ---
 
@@ -61,8 +136,25 @@ Copy `PdfSkillSupport.cs` from the completed sample as-is — it's infrastructur
 - `DownloadFile(url, fileName)` — an `[Description]`-annotated function the agent can call as a tool. It validates the URL, normalizes GitHub "blob" links to raw content links, and saves the file into a sandboxed `work` folder.
 - `RunPythonScriptAsync(...)` — not a tool itself, but the execution strategy that the agent *skill* below uses to actually run a `.py` script and capture its stdout/stderr.
 
-Also copy the `pdf/` folder (containing `SKILL.md`, `REFERENCE.md`, `FORMS.md`, and the `scripts/*.py` files) into your project. This is an **agent skill**: a folder of instructions and scripts the agent can discover and load at runtime — `SKILL.md` tells the model when and how to use `scripts/extract_text.py` to pull text out of a PDF.
+You need to provide the skills to the agent. Therefore you need to have it available during runtime.
+- First, create a `skills` folder in your project to hold the agent skill files.
+- Copy the `pdf/` folder (containing `SKILL.md`, `REFERENCE.md`, `FORMS.md`, and the `scripts/*.py` files) into your this `skills` folder. This is an **agent skill**: a folder of instructions and scripts the agent can discover and load at runtime — `SKILL.md` tells the model when and how to use `scripts/extract_text.py` to pull text out of a PDF.
+- Make sure the runnin app can access the skills as well. Copy the skills folder by copying this to the bin. Open the `csproj` file and add the following item group
 
+```xml
+<None Update="skills\**\*">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+</None>
+```
+- Finally, make sure the Python scripts van be executed in your environment by running this command in your terminal
+```bash
+python3 -m venv /home/vscode/.venv
+/home/vscode/.venv/bin/python -m pip install --upgrade pip
+/home/vscode/.venv/bin/python -m pip install pypdf pdfplumber
+export PATH="/home/vscode/.venv/bin:$PATH"
+```
+
+This way the AI Agent, knows where to find skills, and the skills know how to run Python scripts.
 ---
 
 ## Step 3: Add the required packages
@@ -95,7 +187,7 @@ var chatclient = new OpenAI.Chat.ChatClient(
 
 var agent = chatclient.AsHarnessAgent(new HarnessAgentOptions()
 {
-    HarnessInstructions = harnessAgentInstructions,
+    HarnessInstructions = instructions,
     DisableWebSearch = true,
     // Without this the harness auto-approves every tool call, so approval requests never reach the caller.
     DisableToolAutoApproval = true,
@@ -142,7 +234,7 @@ Key points:
 **Goal:** Tell the agent how to handle a PDF ticket link and that it now needs both a hotel and a ride booked.
 
 ```csharp
-var harnessAgentInstructions = """
+var instructions = """
 You are an expert in coordinating interactions between the transportation and hotel booking agents.
 You will ensure that the user receives consistent and accurate information from both agents.
 Never ask the user a question as plain text: nobody reads it. Whenever you need information from
@@ -172,32 +264,35 @@ This spells out the exact skill call (`run_skill_script` + `scripts/extract_text
 
 **Goal:** Replace the single blocking `RunAsync` call with a streaming loop that can react to approval requests, not just plain text answers.
 
-Replace the body of `LetAgentFindRide` (now `LetAgentFindRideAndHotel`) with:
+Replace `LetAgentFindRide` and rename the method to `LetAgentFindRideAndHotel` with:
 
 ```csharp
-var question = """
+    public async Task LetAgentFindRideAndHotel(IConfiguration config)
+    {
+        var question = """
 I have tickets to Martin Garrix, you can find them here: https://github.com/vriesmarcel/vslive-2026-vegas-sk/blob/main/CT4EB6AF_mobile_267842.pdf
 """;
 
-var transportationAgent = CreateTransportationAgent(config);
-var session = await transportationAgent.CreateSessionAsync();
+        var transportationAgent = CreateTransportationAgent(config);
+        var session = await transportationAgent.CreateSessionAsync();
 
-List<ChatMessage> input = [new ChatMessage(ChatRole.User, question)];
+        List<ChatMessage> input = [new ChatMessage(ChatRole.User, question)];
 
-// Each pass runs until the agent needs something from the user; the reply becomes the next pass's input.
-while (input.Count > 0)
-{
-    var updates = new List<AgentResponseUpdate>();
-    await foreach (var item in transportationAgent.RunStreamingAsync(input, session))
-    {
-        AgentResponsePrinter.HandleResponseUpdate(item);
-        updates.Add(item);
+        // Each pass runs until the agent needs something from the user; the reply becomes the next pass's input.
+        while (input.Count > 0)
+        {
+            var updates = new List<AgentResponseUpdate>();
+            await foreach (var item in transportationAgent.RunStreamingAsync(input, session))
+            {
+                AgentResponsePrinter.PrintResponseUpdate(item);
+                updates.Add(item);
+            }
+
+            input = CollectUserReply(updates.ToAgentResponse());
+        }
+
+        Console.WriteLine("******** Done ***********");
     }
-
-    input = CollectUserReply(updates.ToAgentResponse());
-}
-
-Console.WriteLine("******** Done ***********");
 ```
 
 `RunStreamingAsync` yields incremental `AgentResponseUpdate`s as the agent works (text, tool calls, approval requests) instead of one final result — you print each update as it arrives, then turn the accumulated updates back into a response to decide what to do next.
