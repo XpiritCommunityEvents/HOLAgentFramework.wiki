@@ -33,7 +33,7 @@ A few things worth noticing:
    ```json
    {
      "OpenAI": {
-       "Model": "gpt-4o",
+       "Model": "gpt-6-luna",
        "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com/models"
      }
    }
@@ -80,7 +80,7 @@ Here you can find the API key for the Azure AI Foundry endpoint. https://go.xebi
 2. You should see the model name and endpoint printed to the console, for example:
 
    ```text
-   Model: gpt-4o
+   Model: gpt-6-luna
    Endpoint: https://semantic-kernel-vslive.services.ai.azure.com/models
    ```
 

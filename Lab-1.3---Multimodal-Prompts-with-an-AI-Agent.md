@@ -26,7 +26,7 @@ In the previous labs you sent plain text prompts to the model, either through th
    ```json
    {
      "OpenAI": {
-       "Model": "gpt-4o",
+       "Model": "gpt-6-luna",
        "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com"
      }
    }

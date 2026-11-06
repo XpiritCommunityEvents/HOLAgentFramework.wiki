@@ -13,7 +13,7 @@ You need:
 - the workshop repository cloned or opened in the development environment from Lab 0.2;
 - the .NET 10 SDK;
 - Docker Desktop or another Docker-compatible container runtime; and
-- an Azure OpenAI-compatible endpoint, a deployed `gpt-4o` model, and its API key.
+- an Azure OpenAI-compatible endpoint, a deployed `gpt-6-luna` model, and its API key.
 
 Open `src/GloboTicket/GloboTicket.slnx`. The solution contains these application projects:
 
@@ -56,7 +56,7 @@ dotnet user-secrets set "Parameters:openai-api-key" "<your-api-key>" --project .
 
 > ⚠️ Never put an API key in `AppHost.cs`, `appsettings.json`, or any other committed file.
 
-The existing AppHost registers the deployment as `gpt-4o`. If your deployment uses a different deployment name, update the second argument of `AddModel` to match it.
+The existing AppHost registers the deployment as `gpt-6-luna`. If your deployment uses a different deployment name, update the second argument of `AddModel` to match it.
 
 ## Inspect the catalog MCP server
 

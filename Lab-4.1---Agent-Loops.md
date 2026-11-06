@@ -13,7 +13,7 @@ The starter `appsettings.json` file contains a url to an endpoint that does not 
 ```json
 {
   "OpenAI": {
-    "Model": "gpt-4o",
+    "Model": "gpt-6-luna",
     "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com",
     "ApiKey": "<set this in your user secrets>"
   }

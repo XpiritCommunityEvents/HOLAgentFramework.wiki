@@ -48,7 +48,7 @@ Open `appsettings.json` and confirm that it contains the model and endpoint valu
 ```json
 {
   "OpenAI": {
-    "Model": "gpt-4o",
+    "Model": "gpt-6-luna",
     "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com/models"
   }
 }
@@ -96,7 +96,7 @@ Expected result: the output includes `OpenAI:ApiKey = <api-key-from-proctors>`.
 Example output:
 
 ```text
-Model: gpt-4o
+Model: gpt-6-luna
 Endpoint: https://semantic-kernel-vslive.services.ai.azure.com/models
 ```
 

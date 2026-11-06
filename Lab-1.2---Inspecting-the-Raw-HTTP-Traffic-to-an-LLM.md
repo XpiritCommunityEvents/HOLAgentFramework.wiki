@@ -26,7 +26,7 @@ The SDK in Lab 1.1 accepted a base endpoint and built the full request path inte
 ```json
 {
   "OpenAI": {
-    "Model": "gpt-4o",
+    "Model": "gpt-6-luna",
     "Endpoint": "https://semantic-kernel-vslive.services.ai.azure.com/openai/v1/chat/completions"
   }
 }
