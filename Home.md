@@ -1,6 +1,6 @@
 # Unlock the Potential of AI in Your Applications with Agent Framework
 
-<img src="images/vslive2026.jpg" alt="VSLive 2026" width="400"/>
+![VSLive logo](images/vslive-orlando-2026.png)
 
 ## Welcome! 🎉
 
