@@ -66,7 +66,6 @@ The individual lab pages identify the exact project and folder to use. Follow th
 ## Notes for Participants
 
 - The venue-policy dataset used in Module 3 is in `exercises/module3/datasets/venue-policies/`.
-- Completed reference implementations use `completed/`, not `final/`.
 - Solution files use the `.slnx` format. Open the solution named by the lab in Visual Studio Code, or run the project from its directory with `dotnet run`.
 
 ## Contact / Help

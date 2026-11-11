@@ -1,399 +1,78 @@
-# Lab 5.1 - Integrating Agent Framework into an existing application
+# Lab 5.1 - Guided tour: Integrating Agent Framework into an existing application
 
-In this lab, you will integrate Microsoft Agent Framework into GloboTicket, a small but realistic concert-ticketing application. You will connect the existing catalog MCP server to an Agent Framework agent, stream the agent's response through SignalR, and preserve a separate conversation for each browser user.
+In this lab, take a guided tour through the completed Agent Framework integration in GloboTicket, a concert-ticketing application. Follow the same path the implementation takes: from the Aspire application model, through the catalog's MCP tools and the frontend agent, to a streamed chat turn.
 
-This lab brings together the concepts from Modules 1 through 3. Module 4 is not required for this lab as it stands on its own regarding agent orchestration.
-
-> 💡 The starting application is `src/GloboTicket`. There is no separate `exercises/module5/start` folder. A completed reference implementation is available in `exercises/module5/completed`; use it if you get stuck or want to compare your result.
+This is now a **read-only tour** of the reference implementation, not an exercise in changing a starter solution. The separate topics from the original lab remain in the same order. Open the solution at `exercises/module5/completed/GloboTicket.slnx`; all paths below are relative to the repository root. There is no `src/GloboTicket` or `exercises/module5/start` solution in the current repository.
 
 ## Prerequisites
 
-You need:
+To follow along in the code, you need:
 
-- the workshop repository cloned or opened in the development environment from Lab 0.2;
-- the .NET 10 SDK;
-- Docker Desktop or another Docker-compatible container runtime; and
-- an Azure OpenAI-compatible endpoint, a deployed `gpt-6-luna` model, and its API key.
+- the workshop repository open in your development environment;
+- the .NET 10 SDK and Docker Desktop or another Docker-compatible container runtime; and
+- an Azure OpenAI-compatible endpoint and API key if you want to run the application.
 
-Open `src/GloboTicket/GloboTicket.slnx`. The solution contains these application projects:
+You can complete the tour by reading the files without starting the application or changing any code.
 
-- `frontend` - an ASP.NET Core MVC application containing the UI and the chat assistant;
-- `catalog` - an ASP.NET Core Web API that serves events and exposes catalog tools over MCP;
-- `ordering` - an ASP.NET Core Web API that handles ticket orders and simulated payments;
-- `AppHost` - the .NET Aspire host that starts and connects the application resources; and
-- `ServiceDefaults` - shared service discovery, resilience, health-check, and OpenTelemetry configuration.
+## 1. Orient yourself in the application
 
-The solution targets .NET 10. Package versions are managed centrally in `Directory.Packages.props` at the repository root, so the individual project files intentionally do not specify package versions.
+Start with `exercises/module5/completed/AppHost/AppHost.cs`. Identify the SQL Server and `EventCatalogDb` resources, the separate `catalog`, `ordering`, and `frontend` projects, and the dependencies Aspire passes to the frontend. Notice that the frontend is also registered as the Agent Framework DevUI's agent service.
 
-You can review the application's normal purchase flow in the [GloboTicket Data Flow Diagram](https://github.com/XpiritCommunityEvents/HOLAgentFramework/blob/main/src/GloboTicket/GloboTicket-DataFlow-Diagram.md).
+Trace how the AppHost supplies the OpenAI endpoint, model name, and secret API-key parameter. The reference currently names the model `gpt-6-luna`; the endpoint and deployment are workshop configuration, not values the agent discovers automatically.
 
-### Understand the Aspire application model
+The catalog initializes its database in Development. In `exercises/module5/completed/catalog/Program.cs`, note that startup calls `EnsureDeletedAsync` followed by `EnsureCreatedAsync`. Running the AppHost in Development therefore recreates the sample catalog database; do not treat it as a place to keep data.
 
-Open `src/GloboTicket/AppHost/AppHost.cs`. Most of the infrastructure is already prepared so that you can focus on the Agent Framework integration:
+## 2. Follow the existing application and catalog
 
-- `AddSqlServer("sql")` creates the SQL Server resource.
-- `AddDatabase("EventCatalogDb", "EventCatalogDb")` creates the catalog database resource.
-- The `catalog` project receives that database as its `DefaultConnection`, waits for it to become ready, and exposes a health check.
-- The `ordering` project runs as a separate HTTP service.
-- The `frontend` project receives the catalog and ordering HTTP endpoints through `ApiConfigs`, receives the OpenAI endpoint, model, and key through `OpenAI`, and waits for all three dependencies.
-- The Agent Framework DevUI is connected to the `frontend` agent service.
+Before the assistant is involved, GloboTicket is an ordinary multi-service application. Use `exercises/module5/completed/GloboTicket-DataFlow-Diagram.md` to follow the browse, basket, and order paths. The diagram is background context: the assistant's catalog tools read event data; they do not place orders.
 
-The catalog initializes its database when it starts in the Development environment. You therefore do not need to run the old standalone `marcelv/globoticket-default-db` command for this lab; Aspire manages SQL Server as part of the application.
+Now open `exercises/module5/completed/catalog/Program.cs` and `exercises/module5/completed/catalog/MCP/CatalogTool.cs`. Find where the catalog maps `/mcp`, then inspect the five read-only tools: event search by artist, date range, or location; listing artists; and retrieving event details by ID. Notice how the tools validate inputs, limit list results, pass cancellation through to the repository, and format results for the assistant.
 
-### Configure the model
+This is the GloboTicket MCP integration related to [Lab 2.4](Lab-2.4---Model-Context-Protocol-integration). Here, the catalog server is already part of the application; the frontend consumes it.
 
-In `src/GloboTicket/AppHost/AppHost.cs`, check that the existing endpoint matches the Azure AI Foundry resource that was provided to you for this workshop:
+## 3. Trace model configuration into the frontend
 
-```csharp
-.WithEndpoint("https://semantic-kernel-vslive.services.ai.azure.com/openai/v1/");
-```
-
-The AppHost declares the API key as the secret parameter `openai-api-key`. Store the value in the AppHost's user secrets from the repository root:
+Return to `exercises/module5/completed/AppHost/AppHost.cs` and find how Aspire provides the OpenAI configuration and catalog URL to the frontend. The API key is declared as the secret parameter `openai-api-key`; it must not be stored in a committed source or settings file. If you choose to run the application, store the workshop key in this AppHost's user secrets from the repository root:
 
 ```pwsh
-dotnet user-secrets set "Parameters:openai-api-key" "<your-api-key>" --project ./src/GloboTicket/AppHost/AppHost.csproj
+dotnet user-secrets set "Parameters:openai-api-key" "<your-api-key>" --project ./exercises/module5/completed/AppHost/AppHost.csproj
 ```
 
-> ⚠️ Never put an API key in `AppHost.cs`, `appsettings.json`, or any other committed file.
+In `exercises/module5/completed/frontend/Program.cs`, locate the code that reads the catalog URL, creates an `McpClient` for `/mcp/`, and calls `ListToolsAsync`. Follow the `IChatClient` registration: the OpenAI client is adapted to the provider-neutral interface, then wrapped with logging and OpenTelemetry. Sensitive telemetry is enabled only in Development.
 
-The existing AppHost registers the deployment as `gpt-6-luna`. If your deployment uses a different deployment name, update the second argument of `AddModel` to match it.
+Notice the order of these registrations. The MCP client discovers tools during frontend startup, and the discovered tool list is supplied to the agent registration later in the same file.
 
-## Inspect the catalog MCP server
+## 4. Meet the assistant
 
-The catalog MCP server is already implemented in the starter application. Before consuming it, take a moment to see how it works.
+Open `exercises/module5/completed/frontend/Services/AI/ChatAssistant.cs`. Read the assistant's name, description, and instructions, then follow `Create` to see how the shared `IChatClient` and catalog tools become an `AIAgent`. The tools are attached through `ChatOptions`; the assistant is instructed to rely on the catalog for current event information rather than inventing facts.
 
-Open `src/GloboTicket/catalog/Program.cs`. The server registers its tool and maps the Streamable HTTP MCP endpoint:
+Back in `exercises/module5/completed/frontend/Program.cs`, find the singleton `AIAgent` registration. Both chat transports use this registered agent. In Development, the app also maps the Agent Framework DevUI endpoints, which Aspire's dashboard exposes through its `devui` resource.
 
-```csharp
-builder.Services.AddScoped<CatalogTool>();
+## 5. Follow one SignalR conversation
 
-builder.Services.AddMcpServer()
-    .WithHttpTransport()
-    .WithToolsFromAssembly();
+The hand-built chat path is the original frontend integration. Start at `exercises/module5/completed/frontend/Controllers/ChatController.cs`: for an anonymous visitor it creates an HTTP-only owner cookie. Then follow:
 
-// ...
+- `exercises/module5/completed/frontend/ClientApp/signalr-chat.js`, which keeps a conversation ID in `sessionStorage`, connects to `/chatHub`, and handles the `NewResponse`, `ReceiveMessagePart`, and `ResponseDone` events;
+- `exercises/module5/completed/frontend/Services/AI/ChatHub.cs`, which validates the conversation ID, selects a conversation for the authenticated subject or anonymous owner, creates an `AgentSession`, and streams response text back to the caller; and
+- `exercises/module5/completed/frontend/Services/AI/ConversationStore.cs`, which keys sessions by owner and conversation and uses a turn lock to prevent overlapping runs from mutating the same session.
 
-app.MapMcp("/mcp");
-```
+Consider why the connection ID is not used as the conversation identity: it can change when a browser reconnects. Also note the boundary of this sample: `ConversationStore` is in process memory, so a production multi-instance deployment would need shared, user-scoped storage and a retention policy.
 
-Next, inspect `src/GloboTicket/catalog/MCP/CatalogTool.cs`. Its five public MCP tools let an agent:
+## 6. See what the tests protect
 
-- find events by artist;
-- find events in an inclusive date range;
-- find events by city or state;
-- list artists; and
-- retrieve full event details by a stable event ID.
+Browse `exercises/module5/completed/unittests/FrontendAgentContractTests.cs` and `exercises/module5/completed/unittests/CatalogToolContractTests.cs`. The frontend test uses a recording chat client and test SignalR clients to check that a reconnecting owner retains their conversation, another owner does not see that history, and streamed events arrive in order. The catalog tests cover tool contracts without requiring a live model.
 
-The methods are annotated with `[McpServerTool(ReadOnly = true, Destructive = false)]`. They validate user-controlled input, cap list results at 20, propagate cancellation, and return assistant-readable `ContentBlock` values. The underlying `SqlEventRepository` performs no-tracking, ordered Entity Framework Core queries and includes venue information in event results.
+These are tests of the reference implementation. The tour does not require copying tests or changing the solution.
 
-> 💡 This is the permanent GloboTicket MCP integration foreshadowed in [Lab 2.4](Lab-2.4---Model-Context-Protocol-integration). In this lab, you consume the supplied server rather than build another one.
+## 7. Run the application and observe
 
-## Connect the frontend to MCP and OpenAI
-
-The `frontend.csproj` already references the packages needed by the completed application:
-
-- `Microsoft.Agents.AI`
-- `Microsoft.Agents.AI.DevUI`
-- `Microsoft.Agents.AI.Hosting.OpenAI`
-- `Microsoft.Agents.AI.OpenAI`
-- `Microsoft.Extensions.AI`
-- `ModelContextProtocol`
-
-Open `src/GloboTicket/frontend/Program.cs` and make sure its using directives include the following namespaces (some are already present in the starter):
-
-```csharp
-using Microsoft.Agents.AI;
-using Microsoft.Agents.AI.DevUI;
-using Microsoft.Extensions.AI;
-using ModelContextProtocol.Client;
-using OpenAI;
-using System.ClientModel;
-```
-
-Find the TODO immediately after `builder.Services.AddSignalR()`. Keep the existing `catalogBaseAddress` check, and create an MCP client for the catalog's `/mcp/` endpoint:
-
-```csharp
-string catalogBaseAddress = builder.Configuration["ApiConfigs:EventCatalog:Uri"]
-    ?? throw new InvalidOperationException("The event catalog URI is not configured.");
-
-await using McpClient mcpClient = await McpClient.CreateAsync(
-    new HttpClientTransport(new HttpClientTransportOptions
-    {
-        Name = "EventCatalog",
-        Endpoint = new Uri($"{catalogBaseAddress.TrimEnd('/')}/mcp/")
-    }));
-
-IList<McpClientTool> tools = await mcpClient.ListToolsAsync();
-```
-
-Aspire supplies `ApiConfigs:EventCatalog:Uri` when it starts the frontend. Trimming the trailing slash before appending `/mcp/` makes the endpoint correct whether the supplied base address ends with `/` or not.
-
-`McpClientTool` implements the `AITool` abstraction used by `Microsoft.Extensions.AI`, so the discovered tools can be passed directly to an Agent Framework agent. The `await using` declaration keeps the client alive until the web application shuts down because `app.RunAsync()` remains active for the application's lifetime.
-
-Now register the chat client immediately after the MCP tool discovery:
-
-```csharp
-builder.Services.AddSingleton<IChatClient>(_ =>
-{
-    string apiKey = builder.Configuration["OpenAI:ApiKey"]
-        ?? throw new InvalidOperationException("The OpenAI API key is not configured.");
-    string model = builder.Configuration["OpenAI:Model"]
-        ?? throw new InvalidOperationException("The OpenAI model is not configured.");
-    Uri endpoint = new(builder.Configuration["OpenAI:Endpoint"]
-        ?? throw new InvalidOperationException("The OpenAI endpoint is not configured."));
-
-    var openAIClient = new OpenAIClient(
-        new ApiKeyCredential(apiKey),
-        new OpenAIClientOptions { Endpoint = endpoint });
-    var client = openAIClient.GetChatClient(model).AsIChatClient();
-
-    return new ChatClientBuilder(client)
-        .UseOpenTelemetry(sourceName: ChatAssistant.Name, configure: (cfg) => {
-            // Allows the DevUI debug panel to see actual prompt text and tool results
-            cfg.EnableSensitiveData = true;
-        })
-        .Build();
-});
-```
-
-The AppHost passes all three `OpenAI` settings to the frontend. `AsIChatClient()` adapts the OpenAI chat client to the provider-neutral `IChatClient` interface. `ChatClientBuilder` then adds OpenTelemetry so Agent Framework activity appears in the Aspire dashboard and DevUI.
-
-> ⚠️ `EnableSensitiveData = true` exposes prompts and tool results to local telemetry for this workshop. Reconsider that setting before using the same pattern with production or personal data.
-
-## Create the Agent Framework assistant
-
-Create `src/GloboTicket/frontend/Services/AI/ChatAssistant.cs` with the following implementation:
-
-```csharp
-using Microsoft.Agents.AI;
-using Microsoft.Extensions.AI;
-
-namespace GloboTicket.Frontend.Services.AI;
-
-internal static class ChatAssistant
-{
-    internal const string Name = "GloboTicketAssistant";
-    internal const string Description =
-        "Assists GloboTicket customers with concert and ticket questions.";
-
-    internal const string Instructions = """
-        You are a digital assistant for GloboTicket, a concert ticketing company.
-        Help customers find tickets and answer questions about concert dates, venues, and
-        artists. Be warm, friendly, and concise. Use the available catalog tools for current
-        event information. Do not invent facts; say when the available information does not
-        answer the question.
-        """;
-
-    internal static AIAgent Create(IChatClient chatClient, IEnumerable<AITool> tools) =>
-        chatClient.AsAIAgent(new ChatClientAgentOptions
-        {
-            Name = Name,
-            Description = Description,
-            AllowConcurrentInvocation = true,
-            ChatOptions = new ChatOptions
-            {
-                Instructions = Instructions,
-                Tools = tools.ToList()
-            }
-        });
-}
-```
-
-This uses Agent Framework's `AsAIAgent` adapter to create an `AIAgent` from the registered chat client. The catalog MCP tools are assigned through `ChatOptions.Tools`; the model can then choose an appropriate tool when a catalog question needs current data.
-
-Back in `frontend/Program.cs`, register one application-wide agent after the `IChatClient` registration:
-
-```csharp
-builder.Services.AddSingleton<AIAgent>(services => ChatAssistant.Create(
-    services.GetRequiredService<IChatClient>(),
-    tools));
-builder.Services.AddSingleton<ConversationStore>();
-```
-
-The starter already registers `ConversationStore`; do not add that line a second time. The two lines are shown together to make the final dependency arrangement clear.
-
-The remaining DevUI registration and endpoint mappings are also already present in the starter:
-
-```csharp
-builder.Services.AddOpenAIResponses();
-builder.Services.AddOpenAIConversations();
-builder.Services.AddDevUI();
-
-// ...
-
-app.MapOpenAIResponses();
-app.MapOpenAIConversations();
-if (app.Environment.IsDevelopment())
-{
-    app.MapDevUI();
-}
-```
-
-Together with `AddDevUI("devui").WithAgentService(frontend)` in the AppHost, these endpoints let the Aspire-hosted DevUI discover and exercise the assistant in Development.
-
-## Connect the agent to SignalR
-
-The browser side of the chat is already complete:
-
-- `ChatController` creates a stable, HTTP-only owner cookie for an anonymous visitor.
-- `wwwroot/js/chat.js` creates a conversation ID in `sessionStorage`, sends that ID with every message, and handles the `NewResponse`, `ReceiveMessagePart`, and `ResponseDone` SignalR events.
-- `ConversationStore` stores an `AgentSession` by authentication state, tenant, owner, and conversation ID. It also gives every conversation a `SemaphoreSlim` turn lock.
-
-This design does not use the SignalR connection ID as conversation identity. Connection IDs change when a browser reconnects; the owner cookie plus the browser's conversation ID allow the same conversation to survive a SignalR reconnection while still isolating other users.
-
-> 💡 `ConversationStore` deliberately uses process memory for the workshop. A multi-instance production application should persist session state in shared storage and define an appropriate retention policy.
-
-Replace `src/GloboTicket/frontend/Services/AI/ChatHub.cs` with the following code:
-
-```csharp
-#nullable enable
-
-using System.Security.Claims;
-using Microsoft.Agents.AI;
-using Microsoft.AspNetCore.SignalR;
-
-namespace GloboTicket.Frontend.Services.AI;
-
-/// <summary>
-/// Connects the browser chat directly to an Agent Framework agent.
-/// </summary>
-public sealed class ChatHub(
-    AIAgent agent,
-    ConversationStore conversations) : Hub
-{
-    internal const string AnonymousOwnerCookie = "GloboTicket.ChatOwner";
-
-    public async Task SendMessage(string conversationId, string message)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            throw new HubException("Enter a message before sending.");
-        }
-
-        Conversation conversation = GetConversation(conversationId);
-        CancellationToken cancellationToken = Context.ConnectionAborted;
-        await conversation.TurnLock.WaitAsync(cancellationToken);
-
-        try
-        {
-            conversation.Session ??= await agent.CreateSessionAsync(cancellationToken);
-            await StreamAsync(
-                agent.RunStreamingAsync(
-                    message.Trim(),
-                    conversation.Session,
-                    cancellationToken: cancellationToken),
-                cancellationToken);
-        }
-        finally
-        {
-            conversation.TurnLock.Release();
-        }
-    }
-
-    private async Task StreamAsync(
-        IAsyncEnumerable<AgentResponseUpdate> updates,
-        CancellationToken cancellationToken)
-    {
-        await Clients.Caller.SendAsync("NewResponse", cancellationToken);
-
-        await foreach (AgentResponseUpdate update in updates.WithCancellation(cancellationToken))
-        {
-            if (!string.IsNullOrEmpty(update.Text))
-            {
-                await Clients.Caller.SendAsync(
-                    "ReceiveMessagePart",
-                    update.Text,
-                    cancellationToken);
-            }
-        }
-
-        await Clients.Caller.SendAsync("ResponseDone", cancellationToken);
-    }
-
-    private Conversation GetConversation(string conversationId)
-    {
-        if (!Guid.TryParse(conversationId, out Guid id) || id == Guid.Empty)
-        {
-            throw new HubException("The conversation identifier is invalid.");
-        }
-
-        HttpContext httpContext = Context.GetHttpContext()
-            ?? throw new HubException("The chat request has no HTTP context.");
-        ClaimsPrincipal user = httpContext.User;
-
-        if (user.Identity?.IsAuthenticated is true)
-        {
-            string subject = user.FindFirstValue("sub") ??
-                user.FindFirstValue(ClaimTypes.NameIdentifier) ??
-                throw new HubException("The signed-in user has no stable identifier.");
-            string tenant = user.FindFirstValue("tid") ?? "default";
-            return conversations.GetOrCreate(new ConversationKey(true, tenant, subject, id));
-        }
-
-        if (httpContext.Request.Cookies.TryGetValue(
-            AnonymousOwnerCookie,
-            out string? anonymousOwner) &&
-            Guid.TryParseExact(anonymousOwner, "N", out _))
-        {
-            return conversations.GetOrCreate(
-                new ConversationKey(false, string.Empty, anonymousOwner, id));
-        }
-
-        throw new HubException("Reload the chat page to start a conversation.");
-    }
-}
-```
-
-There are a few important details in this implementation:
-
-- `Context.ConnectionAborted` cancels model and tool work when the client disconnects.
-- `CreateSessionAsync` runs only once for a stored conversation, so later turns include its earlier messages.
-- `TurnLock` prevents overlapping requests from mutating the same `AgentSession` concurrently.
-- Updates from `RunStreamingAsync` are sent only to `Clients.Caller`.
-- The lock is released in a `finally` block even when the model, MCP server, or client connection fails.
-- Authenticated identities use a stable subject and tenant; anonymous identities use the validated owner cookie created by `ChatController`.
-
-## Build and test the completed integration
-
-From the repository root, build the solution:
+If you have the workshop model credentials, start the completed application from the repository root:
 
 ```pwsh
-dotnet build ./src/GloboTicket/GloboTicket.slnx
+dotnet run --project ./exercises/module5/completed/AppHost/AppHost.csproj
 ```
 
-The supplied `CatalogToolContractTests` verify that all five catalog tools are explicitly read-only and non-destructive, normalize and bound artist searches, propagate cancellation, include stable source identifiers, and return validation content without querying the repository for invalid input.
-
-The completed reference also contains `unittests/FrontendAgentContractTests.cs`. Add that test harness to your working solution so that your integration has the same contract coverage as the completed state:
-
-```pwsh
-Copy-Item ./exercises/module5/completed/unittests/FrontendAgentContractTests.cs ./src/GloboTicket/unittests/FrontendAgentContractTests.cs
-```
-
-The test uses a recording `IChatClient` and test SignalR clients to verify three integration properties without calling a live model:
-
-- a browser owner can continue the same `AgentSession` after reconnecting;
-- a different owner cannot see the first owner's history; and
-- a streamed turn emits `NewResponse`, `ReceiveMessagePart`, and `ResponseDone` in order.
-
-You do not need to remove the starter's shopping-basket tests; they cover separate application behavior. Run all tests after adding the contract test:
-
-```pwsh
-dotnet test ./src/GloboTicket/unittests/unittests.csproj
-```
-
-Finally, compare your implementation with [the completed Module 5 solution](https://github.com/XpiritCommunityEvents/HOLAgentFramework/tree/main/exercises/module5/completed).
-
-## Run the application
-
-Start the complete distributed application through Aspire:
-
-```pwsh
-dotnet run --project ./src/GloboTicket/AppHost/AppHost.csproj
-```
-
-Open the Aspire dashboard URL printed in the terminal. Wait until `sql`, `catalog`, `ordering`, `GloboTicketAssistant`, and `devui` are healthy or running, then open the **Web UI** endpoint.
-
-Select **Chat** and try questions that require the catalog tools, for example:
+In the Aspire dashboard, wait for the services to start and open the **Web UI** endpoint. Select **Chat** and try:
 
 ```text
 Which artists are in the catalog?
@@ -403,25 +82,8 @@ Which artists are in the catalog?
 Are there any concerts in Chicago?
 ```
 
-Follow with a question that depends on the previous turn:
+Then ask a follow-up that depends on the previous answer. Observe the streaming response in the browser, and open the **devui** resource to inspect the registered `GloboTicketAssistant`. Catalog dates and seeded data can change, so use events and locations shown by the running application rather than assuming fixed values.
 
-```text
-Which of those is first, and where is it held?
-```
+## Finish the tour
 
-The response should stream into the page, use live catalog data when needed, and remember the earlier turn. You can also open the **devui** resource from the Aspire dashboard to inspect and exercise the registered `GloboTicketAssistant` agent.
-
-> 💡 Catalog dates are seeded by the application and may change as the sample evolves. Ask about artists or locations that you see on the storefront instead of relying on a hard-coded month or year.
-
-## Finish the lab
-
-You now have a complete Agent Framework integration inside an existing web application:
-
-- Aspire orchestrates SQL Server, the catalog, ordering, the model, the frontend, and DevUI.
-- The catalog exposes bounded, read-only event tools over MCP.
-- The frontend discovers those tools and gives them to an `AIAgent` backed by `IChatClient`.
-- SignalR streams agent updates to the browser.
-- `AgentSession` instances preserve conversation history while owner-aware keys isolate users.
-- Contract tests protect the MCP and conversation behavior without depending on a live model.
-
-Stop the AppHost when you are finished.
+Trace the full request once more: Aspire supplies configuration and service endpoints; the frontend discovers catalog MCP tools and gives them to one Agent Framework agent; SignalR sends that agent's streamed updates to the browser; and the in-memory conversation store preserves history while separating owners. Stop the AppHost when you are finished.

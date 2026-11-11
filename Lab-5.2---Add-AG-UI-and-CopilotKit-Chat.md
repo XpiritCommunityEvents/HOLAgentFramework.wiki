@@ -1,210 +1,69 @@
-# Lab 5.2 - Add AG-UI and CopilotKit Chat
+# Lab 5.2 - Guided tour: AG-UI and CopilotKit Chat
 
-This optional extension exposes the Agent Framework assistant through the standard
-[AG-UI protocol](https://docs.ag-ui.com/) and renders it with CopilotKit's prebuilt chat.
-Keep the existing SignalR implementation in place: using both paths makes it possible to
-compare application-specific hub events with AG-UI's HTTP request and Server-Sent Events
-(SSE) contract. Both paths must resolve the same `AIAgent`, so the assistant instructions,
-model, and catalog tools remain unchanged.
+This optional tour follows the second frontend path in the completed GloboTicket reference: the Agent Framework assistant exposed through the AG-UI protocol and rendered with CopilotKit. Follow the same progression as the original lab, from the server endpoint to the browser UI and then a side-by-side comparison with SignalR.
+
+This is a **read-only tour**; do not add packages or edit the solution. It builds on the application and assistant from [Lab 5.1](Lab-5.1---Integrating-Agent-Framework-into-an-existing-application). Open `exercises/module5/completed/GloboTicket.slnx`; paths below are relative to the repository root.
 
 > [!NOTE]
-> The Microsoft Agent Framework AG-UI integration is currently in Preview. Keep its package
-> version aligned with the Agent Framework packages used by the solution and re-check the
-> linked documentation when updating dependencies.
+> The Agent Framework AG-UI hosting package in the reference uses a prerelease version. The actual version is managed centrally in `Directory.Packages.props`; check the repository's pinned version rather than using a version number from an older copy of these instructions.
 
-## 1. Add the ASP.NET Core hosting package
+## 1. Trace the server endpoint
 
-Add the AG-UI hosting adapter to `frontend/frontend.csproj`:
+In `exercises/module5/completed/frontend/frontend.csproj`, find the `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore` package reference. Its version is managed in `Directory.Packages.props` at the repository root.
 
-```xml
-<PackageReference Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore" />
-```
-
-This repository manages versions centrally. Add the matching preview version to
-`Directory.Packages.props` if it is not already present:
-
-```xml
-<PackageVersion Include="Microsoft.Agents.AI.Hosting.AGUI.AspNetCore"
-                Version="1.20.0-preview.260831.1" />
-```
-
-## 2. Expose the existing agent through AG-UI
-
-Import the hosting namespace in `frontend/Program.cs`:
+Open `exercises/module5/completed/frontend/Program.cs`. Find `AddAGUIServer()` beside `AddSignalR()`, then follow the endpoint mapping:
 
 ```csharp
-using Microsoft.Agents.AI;
-using Microsoft.Agents.AI.Hosting.AGUI.AspNetCore;
-```
-
-Register AG-UI services alongside SignalR:
-
-```csharp
-builder.Services.AddSignalR();
-builder.Services.AddAGUIServer();
-```
-
-After the app is built, map an AG-UI endpoint to the already registered singleton agent:
-
-```csharp
-app.MapHub<ChatHub>("/chatHub");
 app.MapAGUIServer("/ag-ui", app.Services.GetRequiredService<AIAgent>());
 ```
 
-Do not construct another agent for this endpoint. Resolving `AIAgent` from dependency
-injection guarantees that SignalR and AG-UI use the same assistant and catalog tools.
-`MapAGUIServer` accepts AG-UI run requests and translates the streamed Agent Framework
-updates into protocol events over SSE.
+The endpoint resolves the same singleton `AIAgent` used by SignalR. The two transports therefore share the assistant configuration, model, and catalog tools; AG-UI adapts agent runs to protocol events streamed over Server-Sent Events (SSE). No second agent is constructed for the AG-UI path.
 
-## 3. Install the browser client and UI
+## 2. Find the two chat experiences
 
-From the solution directory that contains `package.json`, install the versions used by
-this lab:
+Open `exercises/module5/completed/frontend/Views/Chat/Index.cshtml`. The page contains separate workspaces for the hand-built SignalR chat and the AG-UI + CopilotKit chat, with a selector to switch between them. The SignalR UI owns its message rendering and hub-event handling; the AG-UI workspace provides a mount point for CopilotKit.
 
-```powershell
-npm install --save-exact `
-  @ag-ui/client@0.0.59 `
-  @copilotkit/react-core@1.70.1 `
-  react@19.2.8 `
-  react-dom@19.2.8
-npm install --save-dev --save-exact esbuild@0.28.2
+Then inspect `exercises/module5/completed/frontend/ClientApp/comparison.js`. It remembers the selected experience for the browser session and loads the AG-UI stylesheet and bundle only when that experience is selected. This keeps the larger CopilotKit bundle off the SignalR path until needed.
+
+## 3. Follow the browser client
+
+In `exercises/module5/completed/frontend/ClientApp/agui-chat.jsx`, find the pieces that connect the prebuilt UI to the server:
+
+- `HttpAgent` targets `/ag-ui` and uses the `GloboTicketAssistant` agent ID;
+- `CopilotKit` registers that agent for this development-only client and enables its inspector; and
+- `CopilotChat` supplies the chat UI, including its input, welcome text, and disclaimer.
+
+The AG-UI client is intentionally headless: it defines how the browser communicates with the agent, while CopilotKit provides the message interface, run controls, tool activity, and inspector. The package versions and the `build:ag-ui` script are in `exercises/module5/completed/package.json`; generated browser assets are under `exercises/module5/completed/frontend/wwwroot/js/`.
+
+## 4. Compare conversation identity and safety boundaries
+
+The AG-UI client stores a `threadId` in `sessionStorage` and reuses it for later runs in the same browser session. Compare this with the SignalR conversation ID in `exercises/module5/completed/frontend/ClientApp/signalr-chat.js` and the owner-aware key in `exercises/module5/completed/frontend/Services/AI/ConversationStore.cs`.
+
+These identifiers are not interchangeable. The AG-UI `threadId` is supplied by the browser and is not an authorization mechanism; the AG-UI route does not use SignalR's `ConversationStore` to enforce its owner-scoped session behavior. The reference enables `agents__unsafe_dev_only` for this local workshop UI, not as a production security model.
+
+## 5. Observe both paths
+
+If the AppHost is already running from Lab 5.1, open the **Chat** page. Otherwise, with model credentials configured, start it from the repository root:
+
+```pwsh
+dotnet run --project ./exercises/module5/completed/AppHost/AppHost.csproj
 ```
 
-AG-UI defines the protocol and supplies `HttpAgent`; it is intentionally headless.
-CopilotKit supplies the ready-made message UI, Markdown rendering, run state, tool-call
-activity, and development inspector.
+Try the same catalog question in each experience. As you switch between them, observe:
 
-## 4. Create the AG-UI React entry point
+1. SignalR connects to `/chatHub` and renders application-specific hub events.
+2. AG-UI sends runs to `/ag-ui` and streams protocol events over SSE.
+3. Both paths reach the same assistant and catalog tools, but their browser UI and conversation identifiers are separate.
+4. CopilotKit displays message and tool activity; use its inspector to examine an AG-UI exchange.
+5. Refreshing within the browser session preserves the AG-UI thread ID.
 
-Create `frontend/ClientApp/agui-chat.jsx`:
+The catalog data is recreated when the Development catalog starts, so use events present in the running app rather than hard-coded dates or assumptions about persisted sample data.
 
-```jsx
-import React from "react";
-import { createRoot } from "react-dom/client";
-import { HttpAgent } from "@ag-ui/client";
-import { CopilotChat, CopilotKit } from "@copilotkit/react-core/v2";
-import "@copilotkit/react-core/v2/styles.css";
+## Finish the tour
 
-const agentId = "GloboTicketAssistant";
-const threadStorageKey = "globoticket.chat.agui.thread";
+The key comparison is the boundary between the agent and its presentation: one Agent Framework agent can serve both a custom SignalR experience and a protocol-native AG-UI client. The transport does not make the browser-provided thread identifier a security boundary; production deployments need authenticated endpoint access and server-side user-scoped conversation handling.
 
-let threadId = sessionStorage.getItem(threadStorageKey);
-if (!threadId) {
-    threadId = crypto.randomUUID();
-    sessionStorage.setItem(threadStorageKey, threadId);
-}
-
-const agent = new HttpAgent({
-    agentId,
-    threadId,
-    url: "/ag-ui"
-});
-
-function AgUiChat() {
-    return (
-        <CopilotKit
-            agents__unsafe_dev_only={{ [agentId]: agent }}
-            enableInspector={true}
-        >
-            <CopilotChat
-                agentId={agentId}
-                threadId={threadId}
-                labels={{
-                    chatInputPlaceholder: "Ask the GloboTicket agent anything…",
-                    welcomeMessageText: "I can help you discover concerts, dates, venues, and ticket options.",
-                    chatDisclaimerText: "AG-UI streams messages, lifecycle events, and tool calls over SSE."
-                }}
-            />
-        </CopilotKit>
-    );
-}
-
-const root = document.getElementById("agUiChatRoot");
-if (root) {
-    createRoot(root).render(<AgUiChat />);
-}
-```
-
-The `threadId` is deliberately different from the SignalR conversation ID. It identifies
-the AG-UI conversation across runs, but it is not an authorization mechanism. A production
-application must associate threads with an authenticated user or tenant on the server.
-
-## 5. Bundle the React client
-
-Add this script to `package.json`:
-
-```json
-{
-  "scripts": {
-    "build:ag-ui": "esbuild frontend/ClientApp/agui-chat.jsx --bundle --minify --target=es2022 --format=iife --define:process.env.NODE_ENV=\"'development'\" --loader:.ttf=file --loader:.woff=file --loader:.woff2=file --asset-names=agui-assets/[name]-[hash] --outfile=frontend/wwwroot/js/agui-chat.js"
-  }
-}
-```
-
-Run the build and check in the generated JavaScript, CSS, and font assets if the lab
-environment does not build frontend assets during application startup:
-
-```powershell
-npm run build:ag-ui
-```
-
-The development build is intentional here because the inspector is a workshop feature.
-CopilotKit and its rich renderers produce a much larger bundle than the custom SignalR
-client, so load these assets only when the learner selects the AG-UI experience.
-
-## 6. Mount the prebuilt chat in the Razor page
-
-Add a dedicated mount point to the chat view:
-
-```html
-<section aria-labelledby="agui-title">
-    <h2 id="agui-title">CopilotKit on AG-UI</h2>
-    <div id="agUiChatRoot" style="height: 620px">
-        <p role="status">Loading the AG-UI client…</p>
-    </div>
-</section>
-```
-
-Load the generated stylesheet and script when that section becomes active:
-
-```javascript
-const stylesheet = document.createElement("link");
-stylesheet.rel = "stylesheet";
-stylesheet.href = "/js/agui-chat.css";
-document.head.appendChild(stylesheet);
-
-const script = document.createElement("script");
-script.src = "/js/agui-chat.js";
-document.body.appendChild(script);
-```
-
-For a page that only hosts AG-UI, ordinary `<link>` and `<script>` tags are sufficient.
-For the side-by-side comparison, use separate workspaces and lazy-load the AG-UI bundle;
-do not reuse the SignalR DOM renderer or make the two implementations differ only by
-transport.
-
-## 7. Build and verify both paths
-
-Start the Aspire AppHost, open the frontend, and verify the following:
-
-1. The existing SignalR chat connects to `/chatHub` and still streams the placeholder or
-   completed assistant response.
-2. The AG-UI chat sends a request to `/ag-ui` and receives an SSE event stream.
-3. Asking both chats about an upcoming event reaches the same catalog tools and produces
-   equivalent factual results.
-4. CopilotKit renders rich content and tool activity, and **View in Inspector** shows the
-   AG-UI run in the development build.
-5. Refreshing the page keeps the AG-UI `threadId` for the current browser session.
-
-## Production note
-
-`agents__unsafe_dev_only` is suitable for this local workshop because it connects the
-browser's `HttpAgent` directly to the ASP.NET Core endpoint. For production, protect the
-endpoint and use an authenticated Copilot Runtime, or CopilotKit's supported
-`selfManagedAgents` deployment option. Also add durable, user-scoped conversation storage
-if threads must survive browser sessions or multiple frontend replicas.
-
-## References
+References:
 
 - [AG-UI .NET SDK abstractions](https://docs.ag-ui.com/sdk/dotnet/abstractions/overview)
 - [AG-UI JavaScript `HttpAgent`](https://docs.ag-ui.com/sdk/js/client/http-agent)
