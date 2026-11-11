@@ -5,7 +5,7 @@
 You need:
 
 1. [Visual Studio Code](https://code.visualstudio.com/)
-2. The [.NET SDK](https://dotnet.microsoft.com/download)
+2. The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) required by [Lab 0.2](Lab-0.2---Preparing-your-machine)
 3. [C# Dev Kit](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csdevkit) by Microsoft
 
 Install C# Dev Kit from the command line:

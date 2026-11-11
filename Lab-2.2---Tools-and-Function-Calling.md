@@ -4,6 +4,8 @@ In this lab, you will give the GloboTicket agent application functions it can ca
 
 Continue from the project in `exercises/module2/start`. The starter project contains the skills, `UserSessionContext.cs`, and other support code from the earlier steps. Use those supplied classes; do not recreate them. You need to add `DiscountTools.cs`, implement `AnonymousUserFilter.cs`, and update `Program.cs`. The completed state is `exercises/module2/completed/exercise-02`.
 
+The exercise starter continues to create its `AIAgent` directly from the OpenAI Responses client, using the full `/openai/v1/` endpoint configured in Lab 2.1. Preserve the file-scoped `OPENAI001` suppression; the tool, middleware, and approval patterns in this lab are provider-neutral.
+
 ## Add a discount-code tool
 
 **Goal:** Give the agent a real C# function it can call, so it can go beyond generating text and actually perform an action — generating a discount code — on behalf of the user.
@@ -45,7 +47,7 @@ public sealed class DiscountTools(UserSessionContext userContext)
 - The `[Description(...)]` attribute is not just documentation: the Agent Framework reads it and sends it to the model as part of the function's schema, so the model knows *when* it is appropriate to call this function.
 - `GetDiscountCode()` is plain C# — no framework code inside it. It builds a pseudo-random code from the user's name, so it also demonstrates that the function has access to application state (the signed-in user) that the model itself does not have.
 
-In `Program.cs`, after the `chatClient` is initialized, create the tool:
+In `Program.cs`, after reading the model, endpoint, and API key from configuration, create the tool:
 
 ```csharp
 var userContext = new UserSessionContext(configuration["Application:UserId"]?.Trim());
@@ -132,19 +134,27 @@ Before you create the agent, create an instance of the filter in `Program.cs`:
 var anonymousUserFilter = new AnonymousUserFilter(userContext);
 ```
 
-Build the agent through the middleware builder. Start with your existing `AsAIAgent(...)` call and append:
+Build the agent through the middleware builder. Start with the OpenAI Responses client configured in Lab 2.1, create the agent, and append the middleware builder:
 
 ```csharp
-AIAgent agent = chatClient
-    .AsAIAgent(new ChatClientAgentOptions
-    {
-        Name = "GloboTicketAssistant",
-        ChatOptions = new ChatOptions
+AIAgent agent = new OpenAI.OpenAIClient(
+        new ApiKeyCredential(apiKey),
+        new OpenAI.OpenAIClientOptions { Endpoint = new Uri(endpoint) })
+    .GetResponsesClient()
+    .AsAIAgent(
+        options: new ChatClientAgentOptions
         {
-            Instructions = "...",
-            Tools = tools
-        }
-    })
+            Name = "GloboTicketAssistant",
+            ChatOptions = new ChatOptions
+            {
+                Instructions = """
+                    You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
+                    Load an available skill when its description matches the user's request.
+                    """,
+                Tools = tools
+            }
+        },
+        model: model)
     .AsBuilder()
     .Use(anonymousUserFilter.InvokeAsync)
     .Build();

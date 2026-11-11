@@ -59,9 +59,19 @@ For people that never worked with Visual Studio Code before, we created this sho
 
 Make sure you have installed the following prerequisites on your local machine:
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) (version 7.0 or later)
+- [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), version 10.0.404 or a later compatible .NET 10 SDK
 - [Python](https://www.python.org/downloads/)
+
+## Check the .NET SDK
+
+In the terminal, run the following command from the root of your workshop repository, whether you are using Codespaces or your own machine:
+
+```shell
+dotnet --version
+```
+
+The repository's `global.json` selects .NET SDK 10.0.404 and permits roll-forward within .NET 10. The command should report 10.0.404 or a later compatible 10.0 SDK. If a compatible SDK is missing on your own machine, install one and check again from the repository root. If you have trouble in the provided Codespace, ask a workshop instructor.
 
 ## Finish Lab
 
-You are all done. Leave the Codespace running for use in the next labs.
+You are all done. If you are using a Codespace, leave it running for use in the next labs.

@@ -1,6 +1,6 @@
 # Lab 3.1 - Adding RAG to your application with a single prompt
 
-In this lab you will build a simple Retrieval-Augmented Generation (RAG) flow with Agent Framework. You will load one venue policy and add it to the messages sent to an agent. The model can then combine its language capabilities with the supplied policy to give an answer grounded in GloboTicket's data.
+In this lab you will build a simple Retrieval-Augmented Generation (RAG) flow with Agent Framework. The exercise starter creates its `AIAgent` directly from an OpenAI Responses API client. You will load one venue policy and add it to the messages sent to that agent. The model can then combine its language capabilities with the supplied policy to give an answer grounded in GloboTicket's data.
 
 This first version deliberately uses one complete, known document. In the next two labs you will replace that manual choice with document chunking, embeddings, a vector store, and semantic search.
 
@@ -36,12 +36,30 @@ This first version deliberately uses one complete, known document. In the next t
     ```
     if all is well it should already show your key, since all projects in the solution share the same user secrets.
 
-4. Review `Program.cs`. The starter already loads the configuration, creates an OpenAI `ChatClient`, adapts it to `IChatClient`, and then creates an `AIAgent`. It also validates the three settings used in this lab:
+4. Review `Program.cs`. The starter already loads the configuration, creates an `OpenAIClient`, gets its Responses client, and creates an `AIAgent` directly from it. It also validates the three settings used in this lab. The configured endpoint is the Azure resource root; `Program.cs` appends `/openai/v1/` for the Responses and embedding clients:
+
+    The pinned OpenAI SDK requires a file-scoped `OPENAI001` suppression where `GetResponsesClient()` is used. Keep the disable directive at the top of `Program.cs` and restore it at the end of the file.
+    The optional Module 3 `demo01` chat helper intentionally retains Chat Completions. The exercise's Responses API client is separate from the embedding calls, which continue to use `EmbeddingClient`.
 
     ```csharp
     var model = config["OpenAI:Model"] ?? throw new InvalidOperationException("OpenAI:Model is not configured.");
     var endpoint = config["OpenAI:Endpoint"] ?? throw new InvalidOperationException("OpenAI:Endpoint is not configured.");
     var token = config["OpenAI:ApiKey"] ?? throw new InvalidOperationException("OpenAI:ApiKey is not configured.");
+
+    var client = new OpenAI.OpenAIClient(
+        new ApiKeyCredential(token),
+        new OpenAI.OpenAIClientOptions { Endpoint = new Uri(new Uri(endpoint), "openai/v1/") });
+
+    AIAgent agent = client.GetResponsesClient().AsAIAgent(
+        options: new ChatClientAgentOptions
+        {
+            Name = "GloboTicketAssistant",
+            ChatOptions = new ChatOptions
+            {
+                Instructions = "You are a helpful GloboTicket assistant."
+            }
+        },
+        model: model);
     ```
 
 > 💡 Note: in this exercise, we are going to use the data that is available in the folder  `../../../../datasets/venue-policies`. That path is relative to the Debug output directory, `bin/Debug/net10.0`. Run the application with the debugger, or use the terminal commands in the **Run the application** section below.

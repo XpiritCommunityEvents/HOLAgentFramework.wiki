@@ -6,6 +6,8 @@ In this lab, you extend the transportation agent from Lab 4.1 into a **Harness a
 
 > 👉🏻 Start from your Lab 4.1 result (`exercises/module4/completed/exercise-01`). The finished reference solution is `exercises/module4/completed/exercise-02`.
 
+The booking evaluator from Lab 4.1 uses `ResponsesClient.AsAIAgent` and a typed `RunAsync<EvalVerdict>`. The Harness agent is the deliberate exception: `ChatClientHarnessExtensions.AsHarnessAgent` accepts `IChatClient` and has no Responses-client overload, so this path adapts the Responses client with `AsIChatClient(model)` first. The configured Azure endpoint is the resource root, with `/openai/v1/` appended in code. Keep `OPENAI001` suppression file-scoped in files that call `GetResponsesClient()`.
+
 ---
 
 ## Step 1: Add hotel booking as a tool
@@ -180,11 +182,11 @@ dotnet add package Microsoft.Extensions.DependencyInjection.Abstractions
 In `CreateTransportationAgent`, replace the `AsAIAgent(...)` / `LoopAgent` construction with:
 
 ```csharp
-var chatclient = new OpenAI.Chat.ChatClient(
-    model,
+var chatclient = new OpenAI.OpenAIClient(
     new ApiKeyCredential(token),
     new OpenAI.OpenAIClientOptions { Endpoint = new Uri(new Uri(endpoint), "openai/v1/") })
-    .AsIChatClient();
+    .GetResponsesClient()
+    .AsIChatClient(model);
 
 var agent = chatclient.AsHarnessAgent(new HarnessAgentOptions()
 {

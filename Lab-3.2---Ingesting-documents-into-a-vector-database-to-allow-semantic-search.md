@@ -2,6 +2,8 @@
 
 In Lab 3.1 you sent one complete venue policy to the agent. That works for a known, small document, but it does not scale to all the policies in the dataset. In this lab you will split every Markdown policy into meaningful chunks, generate an embedding for each chunk, and store the records in an in-memory vector store.
 
+The chat agent carried forward from Lab 3.1 uses the OpenAI Responses API. Embedding generation remains a separate `EmbeddingClient` operation; changing the chat API does not change the embedding model or vector-store flow.
+
 The application uses the abstractions in `Microsoft.Extensions.AI` and `Microsoft.Extensions.VectorData`. `CommunityToolkit.VectorData.InMemory` supplies the vector-store implementation, while `MarkdownStructureChunker` splits each document along structural boundaries such as headings and lists. These package references are already present in `module-rag-start.csproj`.
 
 The vector store itself is recreated each time the application starts. To avoid generating the document embeddings on every run, the exercise also serializes the prepared records to JSON files beside the source policies and loads those cached records on later runs.

@@ -9,7 +9,7 @@ This is now a **read-only tour** of the reference implementation, not an exercis
 To follow along in the code, you need:
 
 - the workshop repository open in your development environment;
-- the .NET 10 SDK and Docker Desktop or another Docker-compatible container runtime; and
+- the .NET 10 SDK configured in [Lab 0.2](Lab-0.2---Preparing-your-machine) and Docker Desktop or another Docker-compatible container runtime; and
 - an Azure OpenAI-compatible endpoint and API key if you want to run the application.
 
 You can complete the tour by reading the files without starting the application or changing any code.
@@ -38,13 +38,13 @@ Return to `exercises/module5/completed/AppHost/AppHost.cs` and find how Aspire p
 dotnet user-secrets set "Parameters:openai-api-key" "<your-api-key>" --project ./exercises/module5/completed/AppHost/AppHost.csproj
 ```
 
-In `exercises/module5/completed/frontend/Program.cs`, locate the code that reads the catalog URL, creates an `McpClient` for `/mcp/`, and calls `ListToolsAsync`. Follow the `IChatClient` registration: the OpenAI client is adapted to the provider-neutral interface, then wrapped with logging and OpenTelemetry. Sensitive telemetry is enabled only in Development.
+In `exercises/module5/completed/frontend/Program.cs`, locate the code that reads the catalog URL, creates an `McpClient` for `/mcp/`, and calls `ListToolsAsync`. Follow the OpenAI Responses client into the `AIAgent` creation: it is used directly with `AsAIAgent` and receives the already-discovered MCP tools through `ChatClientAgentOptions.ChatOptions`. This AppHost supplies the full `/openai/v1/` base endpoint. Sensitive telemetry is enabled only in Development; the file-scoped `OPENAI001` suppression is required by the pinned SDK.
 
 Notice the order of these registrations. The MCP client discovers tools during frontend startup, and the discovered tool list is supplied to the agent registration later in the same file.
 
 ## 4. Meet the assistant
 
-Open `exercises/module5/completed/frontend/Services/AI/ChatAssistant.cs`. Read the assistant's name, description, and instructions, then follow `Create` to see how the shared `IChatClient` and catalog tools become an `AIAgent`. The tools are attached through `ChatOptions`; the assistant is instructed to rely on the catalog for current event information rather than inventing facts.
+Open `exercises/module5/completed/frontend/Services/AI/ChatAssistant.cs`. Read the assistant's name, description, and instructions, then follow how the Responses client and catalog tools become an `AIAgent`. The tools are attached through `ChatOptions`; the assistant is instructed to rely on the catalog for current event information rather than inventing facts.
 
 Back in `exercises/module5/completed/frontend/Program.cs`, find the singleton `AIAgent` registration. Both chat transports use this registered agent. In Development, the app also maps the Agent Framework DevUI endpoints, which Aspire's dashboard exposes through its `devui` resource.
 

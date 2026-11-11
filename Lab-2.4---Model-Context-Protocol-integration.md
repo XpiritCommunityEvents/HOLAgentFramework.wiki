@@ -4,6 +4,8 @@ Model Context Protocol (MCP) servers expose tools through a standard protocol. B
 
 Continue from the previous lab. The completed state is `exercises/module2/completed/exercise-04`.
 
+The agent continues to use the OpenAI Responses API directly, as configured in Lab 2.1. The local and remote MCP tools are added through Agent Framework's tool abstractions; the GitHub MCP server itself is independent of the model API.
+
 ## Set up authentication
 
 **Goal:** Get a GitHub token into the app the same safe way you stored the API key in Lab 1.1 — through .NET User Secrets, never in source control.

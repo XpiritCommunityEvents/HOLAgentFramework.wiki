@@ -1,6 +1,8 @@
 # Lab 1.2 - Inspecting the Raw HTTP Traffic to an LLM
 
-In Lab 1.1 you called an Azure AI Foundry model through the `Azure.AI.Inference` SDK. That SDK hides a lot of detail: it builds the HTTP request, adds headers, serializes the messages to JSON, and parses the response for you. In this lab you will strip that convenience away and talk to the model over plain `HttpClient`, so you can see exactly what goes over the wire — the request headers, the JSON payload, and the raw JSON response.
+In Lab 1.1 you called an Azure AI Foundry model through the `Azure.AI.Inference` SDK. That SDK hides a lot of detail: it builds the HTTP request, adds headers, serializes the messages to JSON, and parses the response for you. In this lab you will use plain `HttpClient` to inspect a separate OpenAI-compatible Chat Completions request — its headers, JSON payload, and raw JSON response.
+
+This exercise intentionally sends a raw Chat Completions request to make that wire format observable. The separate Module 1 `demo04` also retains raw Chat Completions. These are protocol-inspection examples, not general application-integration patterns; follow the API and SDK choices described by the later Agent Framework exercises.
 
 ---
 
@@ -130,7 +132,7 @@ response.EnsureSuccessStatusCode();
    - An `HTTP REQUEST` block showing `POST` to the chat-completions URL and the exact JSON body that was sent, including the `model`, `messages`, and `max_tokens` fields.
    - An `HTTP RESPONSE` block showing the status code (`200 OK` on success) and the full, pretty-printed JSON response from the model, including the generated message content, token usage, and finish reason.
 
-This is the same request/response traffic the `Azure.AI.Inference` SDK made for you behind the scenes in Lab 1.1 — now fully visible.
+Unlike Lab 1.1, this request targets the OpenAI-compatible `/openai/v1/chat/completions` route, not the Azure AI Inference `/models` API. Comparing them is intentional: it makes the different provider/API surfaces visible. The Chat Completions request remains a protocol-inspection example; for new full-featured Azure OpenAI agents, follow the Responses API guidance in [Lab 1.3](Lab-1.3---Multimodal-Prompts-with-an-AI-Agent).
 
 ---
 

@@ -1,6 +1,6 @@
 # Lab 5.2 - Guided tour: AG-UI and CopilotKit Chat
 
-This optional tour follows the second frontend path in the completed GloboTicket reference: the Agent Framework assistant exposed through the AG-UI protocol and rendered with CopilotKit. Follow the same progression as the original lab, from the server endpoint to the browser UI and then a side-by-side comparison with SignalR.
+This optional tour follows the second frontend path in the completed GloboTicket reference: the Responses API-backed Agent Framework assistant exposed through the AG-UI protocol and rendered with CopilotKit. Follow the same progression as the original lab, from the server endpoint to the browser UI and then a side-by-side comparison with SignalR.
 
 This is a **read-only tour**; do not add packages or edit the solution. It builds on the application and assistant from [Lab 5.1](Lab-5.1---Integrating-Agent-Framework-into-an-existing-application). Open `exercises/module5/completed/GloboTicket.slnx`; paths below are relative to the repository root.
 
@@ -17,7 +17,7 @@ Open `exercises/module5/completed/frontend/Program.cs`. Find `AddAGUIServer()` b
 app.MapAGUIServer("/ag-ui", app.Services.GetRequiredService<AIAgent>());
 ```
 
-The endpoint resolves the same singleton `AIAgent` used by SignalR. The two transports therefore share the assistant configuration, model, and catalog tools; AG-UI adapts agent runs to protocol events streamed over Server-Sent Events (SSE). No second agent is constructed for the AG-UI path.
+The endpoint resolves the same singleton `AIAgent` used by SignalR. The two transports therefore share the assistant configuration, model, and catalog tools. The agent itself is created directly from the OpenAI Responses client; AG-UI adapts its runs to protocol events streamed over Server-Sent Events (SSE). No second agent is constructed for the AG-UI path.
 
 ## 2. Find the two chat experiences
 

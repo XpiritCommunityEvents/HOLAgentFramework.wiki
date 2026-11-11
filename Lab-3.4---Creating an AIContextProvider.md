@@ -4,6 +4,8 @@ In Lab 3.3 you built a working RAG flow by embedding the user question, retrievi
 
 This lab starts from the completed solution in `exercises/module3/completed/exercise-01`. The ingestion and vector-store setup from that solution are already in place, so the focus here is on the actual refactor.
 
+The chat agent uses the OpenAI Responses API directly through `OpenAIClient.GetResponsesClient().AsAIAgent(...)`. The Azure endpoint in this module is the resource root, so client construction appends `/openai/v1/`. Embeddings continue to use their separate `EmbeddingClient`; do not change that flow as part of this refactor.
+
 ## What changes
 
 Instead of this flow:
@@ -83,29 +85,32 @@ you will move the retrieval logic into an `AIContextProvider` that runs as part 
 
 2. Register it when creating the agent with `ChatClientAgentOptions`:
 
+    The pinned OpenAI SDK requires a file-scoped `OPENAI001` suppression in `Program.cs`, from the top of the file through the final statement.
+
     ```csharp
-    AIAgent agent = new OpenAI.Chat.ChatClient(
-        model,
+    AIAgent agent = new OpenAI.OpenAIClient(
         new ApiKeyCredential(token),
         new OpenAI.OpenAIClientOptions
         {
             Endpoint = new Uri(new Uri(endpoint), "openai/v1/")
         })
-        .AsIChatClient()
-        .AsAIAgent(new ChatClientAgentOptions
-        {
-            Name = "Assistant",
-            AIContextProviders = [ragContextProvider],
-            ChatOptions = new ChatOptions
+        .GetResponsesClient()
+        .AsAIAgent(
+            options: new ChatClientAgentOptions
             {
-                Instructions = """
-                    You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
-                    Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that
-                    you don't know the answer based on your knowledge.
-                    Always use the venue policy information provided in your context.
-                    """
-            }
-        });
+                Name = "Assistant",
+                AIContextProviders = [ragContextProvider],
+                ChatOptions = new ChatOptions
+                {
+                    Instructions = """
+                        You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
+                        Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that
+                        you don't know the answer based on your knowledge.
+                        Always use the venue policy information provided in your context.
+                        """
+                }
+            },
+            model: model);
     ```
 
     `AIContextProviders` tells the agent to invoke the retrieval logic before answering. This keeps the conversation code simpler and moves policy lookup into the agent model lifecycle.
@@ -152,6 +157,7 @@ you will move the retrieval logic into an `AIContextProvider` that runs as part 
 Your final `Program.cs` should look like this:
 
 ```csharp
+#pragma warning disable OPENAI001
 using CommunityToolkit.VectorData.InMemory;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
@@ -189,30 +195,32 @@ await chat.IngestDocuments(collection, embeddingGenerator);
 
 var ragContextProvider = new RagContextProvider(collection, embeddingGenerator);
 
-AIAgent agent = new OpenAI.Chat.ChatClient(
-    model,
+AIAgent agent = new OpenAI.OpenAIClient(
     new ApiKeyCredential(token),
     new OpenAI.OpenAIClientOptions
     {
         Endpoint = new Uri(new Uri(endpoint), "openai/v1/")
     })
-    .AsIChatClient()
-    .AsAIAgent(new ChatClientAgentOptions
-    {
-        Name = "Assistant",
-        AIContextProviders = [ragContextProvider],
-        ChatOptions = new ChatOptions
+    .GetResponsesClient()
+    .AsAIAgent(
+        options: new ChatClientAgentOptions
         {
-            Instructions = """
-                You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
-                Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that 
-                you don't know the answer based on your knowledge.
-                Always use the venue policy information provided in your context.
-                """
-        }
-    });
+            Name = "Assistant",
+            AIContextProviders = [ragContextProvider],
+            ChatOptions = new ChatOptions
+            {
+                Instructions = """
+                    You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
+                    Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that
+                    you don't know the answer based on your knowledge.
+                    Always use the venue policy information provided in your context.
+                    """
+            }
+        },
+        model: model);
 
 await chat.RAG_with_memory(agent);
+#pragma warning restore OPENAI001
 ```
 
 ## Run and verify

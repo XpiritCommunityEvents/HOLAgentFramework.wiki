@@ -4,6 +4,8 @@ In this lab, you will implement the Agent Skills integration so a skill can work
 
 Continue from the previous lab. The starter project already contains `PdfSkillSupport.cs`, the PDF skill instructions, and the Python scripts. Do not recreate those files. The completed state is `exercises/module2/completed/exercise-03`.
 
+The agent continues to use the OpenAI Responses API directly, as configured in Lab 2.1. Skills and function tools in this lab are Agent Framework features; they do not require replacing the model client.
+
 ## Inspect the PDF skill
 
 **Goal:** Understand what a "skill" is before wiring one in — a self-contained package of instructions and scripts the agent can load and run, rather than a single C# function like the tools from Lab 2.2.

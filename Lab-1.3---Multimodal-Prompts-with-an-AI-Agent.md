@@ -1,6 +1,8 @@
 # Lab 1.3 - Multimodal Prompts with an AI Agent
 
-In the previous labs you sent plain text prompts to the model, either through the `Azure.AI.Inference` SDK or over raw `HttpClient`. In this lab you step up a level of abstraction: you will use the `Microsoft.Agents.AI` framework to create an **AI agent**, and you will send it a **multimodal** message that combines text and an image. The agent will look at a map image of the San Diego area and describe concerts and venues happening nearby.
+In the previous labs you sent plain text prompts through the Azure AI Inference SDK or a raw Chat Completions HTTP request. In this lab you step up a level of abstraction: you will use the `Microsoft.Agents.AI` framework and the OpenAI Responses API client directly to create an **AI agent**, then send it a **multimodal** message that combines text and an image. The agent will look at a map image of the San Diego area and describe concerts and venues happening nearby.
+
+The [Agent Framework Azure OpenAI guidance](https://learn.microsoft.com/agent-framework/integrations/by-component/model-providers/azure-openai) recommends the Responses client for full-featured agents; Chat Completions remains suitable when broad model compatibility or an existing integration is required. Labs 1.1 and 1.2 retain their distinct provider and protocol examples for comparison.
 
 ---
 
@@ -8,7 +10,7 @@ In the previous labs you sent plain text prompts to the model, either through th
 
 - You have completed Lab 1.1 and Lab 1.2 and have a working `OpenAI:ApiKey` user secret.
 - You have the Azure AI Foundry endpoint and model name from the proctors.
-- The finished reference solution is available at `exercises/module1/completed/exercise-03` if you want to compare your result. There is no starter project for this exercise — you will build it from scratch.
+- The starter at `exercises/module1/start/exercise-03` is a scaffold; build on it rather than creating a project from scratch. The finished reference solution is available at `exercises/module1/completed/exercise-03`.
 - You need an image of a map to analyze. The reference solution uses `SanDiego-Area.png`, which is present in the start and completed exercise folder `SanDiego-Area.png`.
 
 ---
@@ -17,11 +19,11 @@ In the previous labs you sent plain text prompts to the model, either through th
 
 1. Open the start folder and open the project:
 
-   ```
+   ```pwsh
    cd exercises/module1/start/exercise-03
    ```
 
-3. Set `appsettings.json` to the base Azure OpenAI resource endpoint (no path suffix this time — `AzureOpenAIClient` builds the correct request path itself):
+2. Set `appsettings.json` to the Azure resource-root endpoint. The OpenAI client below appends the Azure OpenAI-compatible `/openai/v1/` API base:
 
    ```json
    {
@@ -74,21 +76,32 @@ The path check handles both `dotnet run` (where the working directory may differ
 
 ## Step 4: Create the agent
 
-**Goal:** Turn a plain chat client into an `AIAgent`.
+**Goal:** Create an `AIAgent` directly from the OpenAI Responses client.
+
+The pinned OpenAI SDK requires a file-scoped `OPENAI001` suppression for `GetResponsesClient()`. Add `#pragma warning disable OPENAI001` at the top of `Program.cs` and the matching `#pragma warning restore OPENAI001` at the end of that file.
 
 ```csharp
-var agent = new AzureOpenAIClient(new Uri(endpoint), new ApiKeyCredential(apiKey))
-                .GetChatClient(model)
-                .AsIChatClient()
-                .AsAIAgent(instructions: prompt);
+var openAIClient = new OpenAI.OpenAIClient(
+    new ApiKeyCredential(apiKey),
+    new OpenAI.OpenAIClientOptions
+    {
+        Endpoint = new Uri(new Uri(endpoint), "openai/v1/")
+    });
+
+AIAgent agent = openAIClient.GetResponsesClient()
+    .AsAIAgent(
+        options: new ChatClientAgentOptions
+        {
+            Name = "GloboTicketAssistant",
+            ChatOptions = new ChatOptions
+            {
+                Instructions = prompt
+            }
+        },
+        model: model);
 ```
 
-This line chains together the whole stack you added packages for:
-
-1. `new AzureOpenAIClient(...)` — connects to your Azure AI Foundry resource using the endpoint and API key from configuration.
-2. `.GetChatClient(model)` — gets a client scoped to your specific model deployment.
-3. `.AsIChatClient()` — adapts the Azure OpenAI client to the generic `Microsoft.Extensions.AI` abstraction (`IChatClient`), so the rest of your code isn't tied to a specific provider.
-4. `.AsAIAgent(instructions: prompt)` — wraps the chat client into an `AIAgent`, permanently attaching the instructions you wrote in Step 4. Every call to this agent will automatically include those instructions.
+This creates an Azure-compatible OpenAI client at the resource's `/openai/v1/` base and uses its Responses client directly to create the `AIAgent`. The image-editing model mentioned in the prompt remains a separate service; this agent only analyzes the provided image.
 
 ---
 

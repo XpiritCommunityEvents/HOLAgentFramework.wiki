@@ -2,6 +2,8 @@
 
 In Lab 3.2 you converted the venue policies into embedded `PolicyFilePart` records and loaded them into an in-memory vector store. Now you will use that store for retrieval: generate an embedding for a question, find the closest policy chunk, and pass that chunk to your Agent Framework agent as grounded context.
 
+The agent continues to use the OpenAI Responses API directly, as configured in Lab 3.1; the embedding generator and vector store remain separate from the chat API.
+
 This is semantic search. The vector comparison is based on meaning rather than exact words, so a question about a "small bag" can retrieve a policy section that talks about a "mini backpack" even when the wording is different.
 
 ## Retrieve context for the question

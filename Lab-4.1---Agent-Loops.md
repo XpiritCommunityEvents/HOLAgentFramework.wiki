@@ -4,7 +4,9 @@ In this lab, you explore and build **Agent Loops** using Microsoft Agent Framewo
 
 **Goal:** Understand how `LoopAgent` and `LoopEvaluator` work together, observe the interaction challenges in agent loops, and equip your agent with structured input tools and instructions to complete an end-to-end booking workflow.
 
-> 👉🏻 Start from `exercises/module4/start`. The finished reference solution is `exercises/module4/completed/exercise-01` (and demonstrated in `demos/module-04/demo02`).
+> 👉🏻 Start from the transportation-agent starter in `exercises/module4/start`. The `LoopAgent` reference solution is `exercises/module4/completed/exercise-01` (and demonstrated in `demos/module-04/demo01`).
+
+The transportation agent and evaluator use the OpenAI Responses API directly to create `AIAgent` instances. The configured Azure endpoint is the resource root; client construction appends `/openai/v1/`. Keep `OPENAI001` suppression file-scoped in each file that calls `GetResponsesClient()`.
 
 ---
 ## Step 1: Update appsettings
@@ -42,6 +44,33 @@ The agent calls `GetAvailableRides`, finds 3 ride options, and ends its output w
 > *"Which option would you like me to book?"*
 
 Because `RunAsync` is a single turn, the program immediately terminates. The agent never actually books the ride, and the goal is **not completed**.
+
+The starter's transportation agent uses the OpenAI Responses API directly. In `CreateTransportationAgent`, the client setup follows this pattern; keep the existing booking tools and instructions in `ChatOptions`:
+
+```csharp
+#pragma warning disable OPENAI001
+AIAgent agent = new OpenAI.OpenAIClient(
+    new ApiKeyCredential(token),
+    new OpenAI.OpenAIClientOptions
+    {
+        Endpoint = new Uri(new Uri(endpoint), "openai/v1/")
+    })
+    .GetResponsesClient()
+    .AsAIAgent(
+        options: new ChatClientAgentOptions
+        {
+            Name = "TransportationAgent",
+            ChatOptions = new ChatOptions
+            {
+                Instructions = instructions,
+                Tools = tools
+            }
+        },
+        model: model);
+#pragma warning restore OPENAI001
+```
+
+`ResponsesClient.AsAIAgent` takes the deployment name separately from the agent options. The resource-root endpoint gets `/openai/v1/` appended in the client options.
 
 ---
 
@@ -81,12 +110,12 @@ using System.ClientModel;
 
 namespace ModuleAgent;
 
+#pragma warning disable OPENAI001
 #pragma warning disable MAAI001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
 
 public class BookingEvaluator : LoopEvaluator
 {
-    private readonly IConfiguration _config;
-    private readonly IChatClient _EvaluatorClient;
+    private readonly AIAgent _EvaluatorAgent;
     private readonly string _instructions;
     private readonly string _feedbackMessageTemplate;
 
@@ -113,42 +142,41 @@ public class BookingEvaluator : LoopEvaluator
 
     public BookingEvaluator(IConfiguration config)
     {
-        _config = config;
         var model = config["OpenAI:Model"] ?? throw new InvalidOperationException("OpenAI:Model is not configured.");
         var endpoint = config["OpenAI:EndPoint"] ?? throw new InvalidOperationException("OpenAI:EndPoint is not configured.");
         var token = config["OpenAI:ApiKey"] ?? throw new InvalidOperationException("OpenAI:ApiKey is not configured.");
         _instructions = DefaultInstructions;
         _feedbackMessageTemplate = DefaultFeedbackMessageTemplate;
 
-        _EvaluatorClient = new OpenAI.Chat.ChatClient(
-            model,
+        _EvaluatorAgent = new OpenAI.OpenAIClient(
             new ApiKeyCredential(token),
             new OpenAI.OpenAIClientOptions
             {
                 Endpoint = new Uri(new Uri(endpoint), "openai/v1/")
-            }).AsIChatClient();
+            })
+            .GetResponsesClient()
+            .AsAIAgent(
+                options: new ChatClientAgentOptions
+                {
+                    Name = "BookingEvaluator",
+                    ChatOptions = new ChatOptions
+                    {
+                        Instructions = _instructions
+                    }
+                },
+                model: model);
     }
 
     public override async ValueTask<LoopEvaluation> EvaluateAsync(LoopContext context, CancellationToken cancellationToken = default)
     {
-        var assistantContents = new List<AIContent>
-        {
-            new TextContent($"\n\n## Agent's latest response:\n{context.LastResponse.Text}")
-        };
-
-        List<ChatMessage> judgeMessages =
-        [
-            new ChatMessage(ChatRole.System, this._instructions),
-            new ChatMessage(ChatRole.User, assistantContents),
-        ];
-
         bool answered;
         string gapAnalysis = UnknownGapAnalysis;
-        ChatResponse<EvalVerdict> response = await this._EvaluatorClient
-            .GetResponseAsync<EvalVerdict>(judgeMessages, cancellationToken: cancellationToken)
+        AgentResponse<EvalVerdict> response = await this._EvaluatorAgent
+            .RunAsync<EvalVerdict>(context.LastResponse.Text, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
-        if (response.TryGetResult(out EvalVerdict? verdict) && verdict is not null)
+        EvalVerdict? verdict = response.Result;
+        if (verdict is not null)
         {
             answered = verdict.Answered;
             if (!string.IsNullOrWhiteSpace(verdict.GapAnalysis))
@@ -180,6 +208,7 @@ public class BookingEvaluator : LoopEvaluator
 }
 
 #pragma warning restore MAAI001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+#pragma warning restore OPENAI001
 ```
 
 - `BookingEvaluator` calls an LLM as a separate judge to inspect `context.LastResponse.Text`.

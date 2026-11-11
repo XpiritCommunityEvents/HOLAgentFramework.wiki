@@ -4,30 +4,37 @@ In this lab, you will replace a one-shot model call with an Agent Framework agen
 
 The starter project is `exercises/module2/start`. It already contains the application setup and several support files used by later steps, including `AgentResponseHelper.cs`, `TicketSummary.cs`, `UserSessionContext.cs`, `PdfSkillSupport.cs`, and the `skills` folder. Do not recreate those supplied files. Add your work to `Program.cs` and create only the new `MyContextProvider.cs` file shown below; use `exercises/module2/completed/exercise-01` to compare the finished result.
 
+The exercise starter uses the OpenAI Responses API directly to create its `AIAgent`. Its configured endpoint is the full `/openai/v1/` base URL. Keep the `OPENAI001` warning suppression file-scoped in `Program.cs` as required by the pinned OpenAI SDK. The separate Module 2 `demo01` intentionally remains a Chat Completions example.
+
 ## Create an agent
 
-**Goal:** Wrap the raw `chatClient` you already have in an `AIAgent`, so the framework — not you — takes care of message history, tool/skill loading, and consistent instructions across every call.
+**Goal:** Create an `AIAgent` from the OpenAI Responses client, so the framework — not you — takes care of message history, tool/skill loading, and consistent instructions across every call.
 
-Replace the `// implement the lab exercise here` comment in `Program.cs` with the following agent definition:
+In `Program.cs`, configure the Responses client and replace the `// implement the lab exercise here` comment with the agent definition below. `model` and `endpoint` are read from the existing configuration, and `endpoint` includes `/openai/v1/`. Keep `#pragma warning disable OPENAI001` at the top of the file and restore it at the end.
 
 ```csharp
-AIAgent agent = chatClient
-    .AsAIAgent(new ChatClientAgentOptions
-    {
-        Name = "GloboTicketAssistant",
-        ChatOptions = new ChatOptions
+AIAgent agent = new OpenAI.OpenAIClient(
+        new ApiKeyCredential(apiKey),
+        new OpenAI.OpenAIClientOptions { Endpoint = new Uri(endpoint) })
+    .GetResponsesClient()
+    .AsAIAgent(
+        options: new ChatClientAgentOptions
         {
-            Instructions = """
-                You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
-                Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that
-                you don't know the answer based on your knowledge.
-                Load an available skill when its description matches the user's request.
-                """
-        }
-    });
+            Name = "GloboTicketAssistant",
+            ChatOptions = new ChatOptions
+            {
+                Instructions = """
+                    You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
+                    Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that
+                    you don't know the answer based on your knowledge.
+                    Load an available skill when its description matches the user's request.
+                    """
+            }
+        },
+        model: model);
 ```
 
-- `AsAIAgent(...)` adapts the underlying `IChatClient` into an `AIAgent`, the higher-level abstraction the rest of this lab builds on.
+- `GetResponsesClient()` selects the Responses API, then `AsAIAgent(...)` creates an `AIAgent` directly from that client with the configured deployment name.
 - `Name` identifies the agent; it is useful for logging and for scenarios with multiple agents.
 - `Instructions` is the agent's persona and set of ground rules. Unlike a one-off system message, it is attached to the agent itself, so it applies to every run without you having to repeat it.
 - The last line of the instructions ("Load an available skill...") is what lets the agent pick up the skills already provided in the `skills` folder when a user's request matches one.
@@ -100,7 +107,7 @@ Pass `runOptions` to the call:
 var response = await agent.RunAsync(prompt, session, runOptions);
 ```
 
-These settings affect a run without changing the agent definition. That separation matters: `Instructions` and `Name` describe *who* the agent is and stay fixed, while `runOptions` describe *how* a single call should behave and can be changed freely, or even omitted, per request.
+These settings affect a run without changing the agent definition. That separation matters: `Instructions` and `Name` describe *who* the agent is and stay fixed, while `runOptions` describe *how* a single call should behave and can be changed freely, or even omitted, per request. The Responses-backed `AIAgent` still supports the same session, run, and streaming operations.
 
 ## Stream the response
 

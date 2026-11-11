@@ -1,6 +1,8 @@
 # Lab 1.1 - Connect to an LLM
 
-In this lab, you will take the starter project in `exercises/module1/start/exercise-01` and turn it into a working console application that connects to an Azure AI Foundry model using the `ChatCompletionsClient`. You will store your API key securely with .NET User Secrets, load configuration from `appsettings.json`, and send your first request to the model.
+In this lab, you will take the starter project in `exercises/module1/start/exercise-01` and turn it into a working console application that connects to an Azure AI Foundry model using the Azure AI Inference SDK's `ChatCompletionsClient`. You will store your API key securely with .NET User Secrets, load configuration from `appsettings.json`, and send your first request to the model.
+
+This exercise intentionally demonstrates the Azure AI Inference SDK and its `/models` API using `ChatCompletionsClient`. Keep this provider-specific example as-is for comparison; later full-featured Azure OpenAI agent exercises use the Responses API instead.
 
 
 > the API key is saved as a user secret (`OpenAI:ApiKey`) and never committed to source control
