@@ -45,7 +45,7 @@ Because `RunAsync` is a single turn, the program immediately terminates. The age
 
 ---
 
-## Step 2: Enable the experimental Agents API
+## Step 3: Enable the experimental Agents API
 
 **Goal:** Silence the compiler warning for the preview loop APIs.
 
@@ -63,7 +63,7 @@ And at the bottom of the file:
 
 ---
 
-## Step 3: Create the `BookingEvaluator`
+## Step 4: Create the `BookingEvaluator`
 
 **Goal:** Create a judge that evaluates the agent's latest response after each turn to decide if the booking task is complete.
 
@@ -188,7 +188,7 @@ public class BookingEvaluator : LoopEvaluator
 
 ---
 
-## Step 4: Wrap the agent in a `LoopAgent` and use a session
+## Step 5: Wrap the agent in a `LoopAgent` and use a session
 
 **Goal:** Configure the agent to loop with the evaluator, and maintain conversation state across turns with `AgentSession`.
 
@@ -222,7 +222,7 @@ Console.WriteLine("******** Done ***********");
 
 ---
 
-## Step 5: Run the loop agent and observe the interaction problem
+## Step 6: Run the loop agent and observe the interaction problem
 
 **Goal:** Experience why an autonomous loop fails when it needs user input but lacks interaction tools.
 
@@ -243,7 +243,7 @@ However, notice what happens next:
 
 ---
 
-## Step 6: Add user interaction tools (`AskForUserInput` and `ShowMessage`)
+## Step 7: Add user interaction tools (`AskForUserInput` and `ShowMessage`)
 
 **Goal:** Give the agent real tool functions that block on console input so the user can interact mid-loop.
 
@@ -282,7 +282,7 @@ tools: [
 
 ---
 
-## Step 7: Update the agent's instructions (Prompt)
+## Step 8: Update the agent's instructions (Prompt)
 
 **Goal:** Explicitly instruct the agent to use `AskForUserInput` whenever it needs information, and define the loop exit condition.
 
@@ -310,7 +310,7 @@ var instructions = """
 
 ---
 
-## Step 8: Run and test the complete interactive loop
+## Step 9: Run and test the complete interactive loop
 
 **Goal:** Verify that the agent now interacts with you and successfully completes the booking.
 

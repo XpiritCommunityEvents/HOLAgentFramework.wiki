@@ -17,7 +17,7 @@ The workshop is organized into six numbered modules, starting with Module 0. You
 - [[Lab 0.1 - Getting started with the Agent Framework workshop|Lab 0.1 - Getting started with the Agent Framework workshop]]
 - [[Lab 0.2 - Preparing your machine|Lab 0.2 - Preparing your machine]]
 
->You can use our provided GitHub Codespace or your own Visual Studio IDE or Visual Studio Code. In that case clone the repository. For people that never worked with VSCode before we created this short[[VSCode-Cheatsheet|VSCode-Cheatsheet]].
+>You can use our provided GitHub Codespace or your own Visual Studio IDE or Visual Studio Code. In that case clone the repository. For people that never worked with VSCode before we created this short [[VSCode-Cheatsheet|VSCode-Cheatsheet]].
 
 ### Module 1: Behind the Curtain of AI Models
 
