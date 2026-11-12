@@ -70,7 +70,7 @@ In the terminal, run the following command from the root of your workshop reposi
 dotnet --version
 ```
 
-The repository's `global.json` selects .NET SDK 10.0.404 and permits roll-forward within .NET 10. The command should report 10.0.404 or a later compatible 10.0 SDK. If a compatible SDK is missing on your own machine, install one and check again from the repository root. If you have trouble in the provided Codespace, ask a workshop instructor.
+The command should report 10.0.404 or a later compatible 10.0 SDK. The repository's `global.json` selects .NET SDK 10.0.404 and permits roll-forward within .NET 10. If a compatible SDK is missing on your own machine, install one ((download link)[https://dotnet.microsoft.com/en-us/download/dotnet/10.0]and check again from the repository root. If you have trouble in the provided Codespace, ask a workshop instructor.
 
 ## Finish Lab
 

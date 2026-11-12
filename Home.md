@@ -4,7 +4,7 @@
 
 ## Welcome! 🎉
 
-Welcome to the lab section of the "Unlock the Potential of AI in Your Applications with Agent Framework" workshop, led by [Marcel de Vries](https://github.com/vriesmarcel), [Roy Cornelissen](https://github.com/roycornelissen), and [René van Osnabrugge](https://github.com/renevanosnabrugge).
+Welcome to the lab section of the "Unlock the Potential of AI in Your Applications with Agent Framework" workshop, led by [Marcel de Vries](https://github.com/vriesmarcel) and [Roy Cornelissen](https://github.com/roycornelissen).
 
 In this repository and Wiki, you will find everything you need to participate in and explore the hands-on labs that we have created for you. Join us for a full-day workshop exploring the exciting world of AI and Microsoft Agent Framework.
 
