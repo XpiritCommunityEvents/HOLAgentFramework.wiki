@@ -1,74 +1,67 @@
 # Lab 5.2 - Guided tour: AG-UI and CopilotKit Chat
 
-This optional tour follows the second frontend path in the completed GloboTicket reference: the Responses API-backed Agent Framework assistant exposed through the AG-UI protocol and rendered with CopilotKit. Follow the same progression as the original lab, from the server endpoint to the browser UI and then a side-by-side comparison with SignalR.
+Follow the completed GloboTicket chat from its AG-UI endpoint to CopilotKit's browser UI, then inspect how the UI handles an approved simulated ticket order. This is the only chat experience in the current Module 5 frontend.
 
-This is a **read-only tour**; do not add packages or edit the solution. It builds on the application and assistant from [Lab 5.1](Lab-5.1---Integrating-Agent-Framework-into-an-existing-application). Open `exercises/module5/completed/GloboTicket.slnx`; paths below are relative to the repository root.
+This tour is a follow-up of [Lab 5.1](Lab-5.1---Integrating-Agent-Framework-into-an-existing-application). Open `exercises/module5/completed/GloboTicket.slnx` using the solution explorer to get started; paths below are relative to the repository root.
 
 > [!NOTE]
-> The Agent Framework AG-UI hosting package in the reference uses a prerelease version. The actual version is managed centrally in `Directory.Packages.props`; check the repository's pinned version rather than using a version number from an older copy of these instructions.
+> The Agent Framework AG-UI hosting package uses a prerelease version. Its version is managed centrally in `Directory.Packages.props`.
 
 ## 1. Trace the server endpoint
 
-In `exercises/module5/completed/frontend/frontend.csproj`, find the `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore` package reference. Its version is managed in `Directory.Packages.props` at the repository root.
-
-Open `exercises/module5/completed/frontend/Program.cs`. Find `AddAGUIServer()` beside `AddSignalR()`, then follow the endpoint mapping:
+In `exercises/module5/completed/frontend/frontend.csproj`, find the `Microsoft.Agents.AI.Hosting.AGUI.AspNetCore` package reference. Then open `exercises/module5/completed/frontend/Program.cs` and find `AddAGUIServer()` and:
 
 ```csharp
-app.MapAGUIServer("/ag-ui", app.Services.GetRequiredService<AIAgent>());
+app.MapAGUIServer("/ag-ui", AgUiAgent.WithSessionBoundApprovals(
+    app.Services.GetRequiredService<AIAgent>()));
 ```
 
-The endpoint resolves the same singleton `AIAgent` used by SignalR. The two transports therefore share the assistant configuration, model, and catalog tools. The agent itself is created directly from the OpenAI Responses client; AG-UI adapts its runs to protocol events streamed over Server-Sent Events (SSE). No second agent is constructed for the AG-UI path.
+The endpoint uses the same singleton `AIAgent` configured with tools from both MCP services. The Responses API client is the agent's model transport; AG-UI carries browser runs and streams protocol events. The frontend also maps the Responses and Conversations endpoints used by DevUI.
 
-## 2. Find the two chat experiences
+Before the agent is registered, `submit_order` is wrapped in `ApprovalRequiredAIFunction`. The AG-UI approval card handles that pending tool call with an explicit decision. `exercises/module5/completed/frontend/Services/AI/AgUiAgent.cs` adapts approval messages from the pinned AG-UI stack: CopilotKit's synthetic approval-result message is not a receipt and must not cause the framework to skip the real tool execution.
 
-Open `exercises/module5/completed/frontend/Views/Chat/Index.cshtml`. The page contains separate workspaces for the hand-built SignalR chat and the AG-UI + CopilotKit chat, with a selector to switch between them. The SignalR UI owns its message rendering and hub-event handling; the AG-UI workspace provides a mount point for CopilotKit.
+## 2. Find the chat page and browser client
 
-Then inspect `exercises/module5/completed/frontend/ClientApp/comparison.js`. It remembers the selected experience for the browser session and loads the AG-UI stylesheet and bundle only when that experience is selected. This keeps the larger CopilotKit bundle off the SignalR path until needed.
+Open `exercises/module5/completed/frontend/Views/Chat/Index.cshtml`. It contains the AG-UI user interface for the chat assistant.
 
-## 3. Follow the browser client
+Inspect `exercises/module5/completed/frontend/ClientApp/agui-chat.jsx`:
 
-In `exercises/module5/completed/frontend/ClientApp/agui-chat.jsx`, find the pieces that connect the prebuilt UI to the server:
+- `HttpAgent` targets `/ag-ui` and uses the `GloboTicketAssistant` agent ID.
+- The client keeps a `threadId` in `sessionStorage` for later runs in the same browser session.
+- `CopilotKit` registers the agent and enables its development inspector.
+- `CopilotChat` renders the chat UI, while `useInterrupt` supplies the custom order-approval card.
 
-- `HttpAgent` targets `/ag-ui` and uses the `GloboTicketAssistant` agent ID;
-- `CopilotKit` registers that agent for this development-only client and enables its inspector; and
-- `CopilotChat` supplies the chat UI, including its input, welcome text, and disclaimer.
+The source bundle and package scripts are in `exercises/module5/completed/package.json`; the generated browser assets are under `exercises/module5/completed/frontend/wwwroot/js/`.
 
-The AG-UI client is intentionally headless: it defines how the browser communicates with the agent, while CopilotKit provides the message interface, run controls, tool activity, and inspector. The package versions and the `build:ag-ui` script are in `exercises/module5/completed/package.json`; generated browser assets are under `exercises/module5/completed/frontend/wwwroot/js/`.
+## 3. Follow the order approval card
 
-## 4. Compare conversation identity and safety boundaries
+When the agent proposes to call `submit_order`, the custom card parses the proposed tool arguments and fetches the authoritative quote from `GET /checkout/quote/{id}`. The card displays event lines, subtotal, discount, administration fee, total, customer details and expiry. It disables approval if the quote has expired, is invalid, or is not a supported ordering action. The user can approve or reject; the approval response is bound to the pending tool call and is not itself an order receipt.
 
-The AG-UI client stores a `threadId` in `sessionStorage` and reuses it for later runs in the same browser session. Compare this with the SignalR conversation ID in `exercises/module5/completed/frontend/ClientApp/signalr-chat.js` and the owner-aware key in `exercises/module5/completed/frontend/Services/AI/ConversationStore.cs`.
+After approval, the ordering service performs the actual submission. The agent can then show the persisted reference and retrieve its receipt with `get_order`. The full pricing, expiry, retry and no-payment contract is described in the [Module 5 README](https://github.com/XpiritCommunityEvents/HOLAgentFramework/blob/main/exercises/module5/README.md).
 
-These identifiers are not interchangeable. The AG-UI `threadId` is supplied by the browser and is not an authorization mechanism; the AG-UI route does not use SignalR's `ConversationStore` to enforce its owner-scoped session behavior. The reference enables `agents__unsafe_dev_only` for this local workshop UI, not as a production security model.
+## 4. Understand the session and trust boundaries
 
-## 5. Observe both paths
+The browser-generated `threadId` identifies the AG-UI conversation; it is not an authorization mechanism. The frontend uses an in-memory hosted session store without user isolation, and pending approvals are also held in memory. A frontend restart therefore requires a new conversation and approval. Persisted quotes and orders live separately in the ordering database.
 
-If the AppHost is already running from Lab 5.1, open the **Chat** page. Otherwise, with model credentials configured, start it from the repository root:
+This solution is a demo, so don't use this as a production security model. The client-side agent registration uses a development-only CopilotKit option; it does not authenticate users or make browser-provided IDs trustworthy. Do not expose the app to untrusted users, and use fictitious customer details only because this information is sent to the LLM.
 
-```pwsh
-dotnet run --project ./exercises/module5/completed/AppHost/AppHost.csproj
-```
+## 5. Observe the end-to-end flow
 
-Try the same catalog question in each experience. As you switch between them, observe:
+With model credentials configured, start the AppHost using the commands in the [Module 5 README](https://github.com/XpiritCommunityEvents/HOLAgentFramework/blob/main/exercises/module5/README.md). Open the frontend's Chat Support page and ask:
 
-1. SignalR connects to `/chatHub` and renders application-specific hub events.
-2. AG-UI sends runs to `/ag-ui` and streams protocol events over SSE.
-3. Both paths reach the same assistant and catalog tools, but their browser UI and conversation identifiers are separate.
-4. CopilotKit displays message and tool activity; use its inspector to examine an AG-UI exchange.
-5. Refreshing within the browser session preserves the AG-UI thread ID.
+> Find two tickets for an artist in a city within my budget, show me the total, then place the simulated order after I approve.
 
-The catalog data is recreated when the Development catalog starts, so use events present in the running app rather than hard-coded dates or assumptions about persisted sample data.
+Choose an artist and city from the running catalog, provide a USD budget and fictitious customer details, and review the quote. Reject it first; no order should be submitted. Ask to try again, review the new quote, then approve. Observe the order reference and simulated status. CopilotKit's inspector can show the AG-UI exchange and tool activity. The catalog reseeds on Development startup, so do not assume fixed events or dates. You can even mention a discount code like `SAVE10` or `SAVE25` to see the effect on the quote.
+
+For automated coverage, see `exercises/module5/completed/unittests/AgUiOrderingApprovalTests.cs`, which exercises the AG-UI approval flow, and `frontend/tests/agui-ordering.spec.cjs`, which checks the browser approval card with intercepted responses.
 
 ## Finish the tour
 
-The key comparison is the boundary between the agent and its presentation: one Agent Framework agent can serve both a custom SignalR experience and a protocol-native AG-UI client. The transport does not make the browser-provided thread identifier a security boundary; production deployments need authenticated endpoint access and server-side user-scoped conversation handling.
+The key boundary is between the agent and its presentation: AG-UI streams the agent run, CopilotKit renders tool activity, and the custom card gives the user an authoritative quote before allowing the pending order tool to continue. Approval is not payment, a receipt or a production authorization mechanism.
 
 References:
 
 - [AG-UI .NET SDK abstractions](https://docs.ag-ui.com/sdk/dotnet/abstractions/overview)
 - [AG-UI JavaScript `HttpAgent`](https://docs.ag-ui.com/sdk/js/client/http-agent)
-- [AG-UI client guidance](https://docs.ag-ui.com/quickstart/clients)
 - [Microsoft Agent Framework AG-UI integration](https://learn.microsoft.com/agent-framework/integrations/by-component/ui/ag-ui/)
-- [Microsoft Agent Framework AG-UI getting started](https://learn.microsoft.com/agent-framework/integrations/by-component/ui/ag-ui/getting-started)
 - [CopilotKit v2 `CopilotChat`](https://docs.copilotkit.ai/reference/v2/components/CopilotChat)
-- [CopilotKit self-managed agents](https://docs.copilotkit.ai/claude-sdk-python/backend/self-managed-agents)

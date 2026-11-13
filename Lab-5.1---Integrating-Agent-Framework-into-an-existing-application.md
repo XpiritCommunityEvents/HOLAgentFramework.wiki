@@ -1,89 +1,60 @@
 # Lab 5.1 - Guided tour: Integrating Agent Framework into an existing application
 
-In this lab, take a guided tour through the completed Agent Framework integration in GloboTicket, a concert-ticketing application. Follow the same path the implementation takes: from the Aspire application model, through the catalog's MCP tools and the frontend agent, to a streamed chat turn.
+Take a guided tour through the completed Agent Framework integration in GloboTicket, a concert-ticketing application. Trace the application from its Aspire model through two MCP services to the frontend agent, then follow a simulated ticket order from discovery to an approved receipt.
 
-This is now a **read-only tour** of the reference implementation, not an exercise in changing a starter solution. The separate topics from the original lab remain in the same order. Open the solution at `exercises/module5/completed/GloboTicket.slnx`; all paths below are relative to the repository root. There is no `src/GloboTicket` or `exercises/module5/start` solution in the current repository.
+This is a **read-only tour** of the reference implementation, so there is only a `completed` folder for Module 5. Open `exercises/module5/completed/GloboTicket.slnx`; all paths below are relative to the repository root.
 
 ## Prerequisites
 
 To follow along in the code, you need:
 
 - the workshop repository open in your development environment;
-- the .NET 10 SDK configured in [Lab 0.2](Lab-0.2---Preparing-your-machine) and Docker Desktop or another Docker-compatible container runtime; and
+- the .NET 10 SDK and Docker-compatible container runtime; and
 - an Azure OpenAI-compatible endpoint and API key if you want to run the application.
 
-You can complete the tour by reading the files without starting the application or changing any code.
+You can complete the tour by reading the files without starting the application. For run commands, secret configuration and the full order walkthrough, see the [Module 5 README](https://github.com/XpiritCommunityEvents/HOLAgentFramework/blob/main/exercises/module5/README.md).
 
 ## 1. Orient yourself in the application
 
-Start with `exercises/module5/completed/AppHost/AppHost.cs`. Identify the SQL Server and `EventCatalogDb` resources, the separate `catalog`, `ordering`, and `frontend` projects, and the dependencies Aspire passes to the frontend. Notice that the frontend is also registered as the Agent Framework DevUI's agent service.
+Start with `exercises/module5/completed/AppHost/AppHost.cs` which implements the [Aspire](https://aspire.dev) orchestration. Identify the SQL Server, `EventCatalogDb` and `OrderingDb`, and the separate `catalog`, `ordering` and `frontend` projects. Aspire supplies the service endpoints and database connections; the AppHost also configures the model, registers the developer frontend with DevUI, and starts MCP Inspector during local run mode.
 
-Trace how the AppHost supplies the OpenAI endpoint, model name, and secret API-key parameter. The reference currently names the model `gpt-6-luna`; the endpoint and deployment are workshop configuration, not values the agent discovers automatically.
+The catalog initializes its database in Development. In `exercises/module5/completed/catalog/Program.cs`, note the `EnsureDeletedAsync` followed by `EnsureCreatedAsync`: starting the sample in Development recreates the catalog database. The ordering service creates its own database but retains persisted quotes and orders across ordinary stops.
 
-The catalog initializes its database in Development. In `exercises/module5/completed/catalog/Program.cs`, note that startup calls `EnsureDeletedAsync` followed by `EnsureCreatedAsync`. Running the AppHost in Development therefore recreates the sample catalog database; do not treat it as a place to keep data.
+## 2. Explore the MCP services
 
-## 2. Follow the existing application and catalog
+The catalog exposes its event-discovery tools at `/mcp`. Inspect `exercises/module5/completed/catalog/Program.cs`, `exercises/module5/completed/catalog/MCP/CatalogTool.cs` and `exercises/module5/completed/catalog/MCP/CatalogContext.cs`. In addition to discovery tools, the catalog provides the `catalog://events/{eventId}` resource and the `discover_concerts` prompt with artist argument completion.
 
-Before the assistant is involved, GloboTicket is an ordinary multi-service application. Use `exercises/module5/completed/GloboTicket-DataFlow-Diagram.md` to follow the browse, basket, and order paths. The diagram is background context: the assistant's catalog tools read event data; they do not place orders.
+The ordering service is a separate MCP server. In `exercises/module5/completed/ordering/Program.cs`, find its stateful HTTP transport and `/mcp` endpoint. Then inspect `exercises/module5/completed/ordering/MCP/OrderingContext.cs` and `OrderingTools.cs`. The service offers `quote_tickets`, `submit_order` and `get_order`, along with an order receipt resource, policy resource and `guided_checkout` prompt. It can optionally collect fictitious customer details using MCP form elicitation; that only collects data and does not approve or submit an order.
 
-Now open `exercises/module5/completed/catalog/Program.cs` and `exercises/module5/completed/catalog/MCP/CatalogTool.cs`. Find where the catalog maps `/mcp`, then inspect the five read-only tools: event search by artist, date range, or location; listing artists; and retrieving event details by ID. Notice how the tools validate inputs, limit list results, pass cancellation through to the repository, and format results for the assistant.
+Ordering obtains current prices from the catalog independently. Both MCP tools and the regular HTTP checkout use the same ordering service, which calculates quotes and persists immutable quotes and receipts. See `exercises/module5/completed/ordering/Services/OrderingService.cs` for the pricing and retry behavior.
 
-This is the GloboTicket MCP integration related to [Lab 2.4](Lab-2.4---Model-Context-Protocol-integration). Here, the catalog server is already part of the application; the frontend consumes it.
+## 3. Trace MCP discovery into the agent
 
-## 3. Trace model configuration into the frontend
+In `exercises/module5/completed/frontend/Program.cs`, follow the two `McpClient` instances as they connect to the Aspire-provided catalog and ordering URLs and discover their tools. The frontend excludes the optional customer-elicitation tool. It wraps `submit_order` in `ApprovalRequiredAIFunction`, so the client must authorize the proposed order before the tool executes.
 
-Return to `exercises/module5/completed/AppHost/AppHost.cs` and find how Aspire provides the OpenAI configuration and catalog URL to the frontend. The API key is declared as the secret parameter `openai-api-key`; it must not be stored in a committed source or settings file. If you choose to run the application, store the workshop key in this AppHost's user secrets from the repository root:
+The same file creates the OpenAI Responses client and registers one `AIAgent` using `ChatAssistant.Create`. The AppHost supplies the full `/openai/v1/` endpoint, model and secret API key. In `exercises/module5/completed/frontend/Services/AI/ChatAssistant.cs`, read the agent's instructions: it must use current catalog information, quote before offering an order, use fictitious customer details, and never claim that a simulated order reserves or issues tickets.
 
-```pwsh
-dotnet user-secrets set "Parameters:openai-api-key" "<your-api-key>" --project ./exercises/module5/completed/AppHost/AppHost.csproj
-```
+The frontend exposes AG-UI at `/ag-ui` and the Responses/Conversations endpoints used by DevUI. Follow the AG-UI chat and approval card in [Lab 5.2](Lab-5.2---Add-AG-UI-and-CopilotKit-Chat).
 
-In `exercises/module5/completed/frontend/Program.cs`, locate the code that reads the catalog URL, creates an `McpClient` for `/mcp/`, and calls `ListToolsAsync`. Follow the OpenAI Responses client into the `AIAgent` creation: it is used directly with `AsAIAgent` and receives the already-discovered MCP tools through `ChatClientAgentOptions.ChatOptions`. This AppHost supplies the full `/openai/v1/` base endpoint. Sensitive telemetry is enabled only in Development; the file-scoped `OPENAI001` suppression is required by the pinned SDK.
+## 4. Trace a simulated order
 
-Notice the order of these registrations. The MCP client discovers tools during frontend startup, and the discovered tool list is supplied to the agent registration later in the same file.
+The order workflow has distinct steps:
 
-## 4. Meet the assistant
+1. The agent searches the catalog and selects event IDs; it asks rather than guessing if required choices are missing.
+2. `quote_tickets` fetches current catalog prices and returns an authoritative quote with its line items, discounts, fees, total and expiry. It does not submit an order or reserve seats.
+3. The client presents the exact quote and fictitious customer details for approval. Rejecting does not submit anything.
+4. On approval, `submit_order` persists a simulated order. `get_order` retrieves its receipt.
 
-Open `exercises/module5/completed/frontend/Services/AI/ChatAssistant.cs`. Read the assistant's name, description, and instructions, then follow how the Responses client and catalog tools become an `AIAgent`. The tools are attached through `ChatOptions`; the assistant is instructed to rely on the catalog for current event information rather than inventing facts.
+A quote is immutable and short-lived. An unused expired quote requires a new quote and approval. A retry with the same quote and normalized customer details returns the original receipt; changed details conflict. No real payment, email delivery, inventory reservation or ticket issuance occurs in this demo application.
 
-Back in `exercises/module5/completed/frontend/Program.cs`, find the singleton `AIAgent` registration. Both chat transports use this registered agent. In Development, the app also maps the Agent Framework DevUI endpoints, which Aspire's dashboard exposes through its `devui` resource.
+The regular basket and checkout also use the ordering service's quote and submission APIs. See `exercises/module5/completed/frontend/Services/Ordering/HttpOrderSubmissionService.cs` and `exercises/module5/completed/frontend/Controllers/CheckoutController.cs`.
 
-## 5. Follow one SignalR conversation
+## 5. Explore the contracts and try the app
 
-The hand-built chat path is the original frontend integration. Start at `exercises/module5/completed/frontend/Controllers/ChatController.cs`: for an anonymous visitor it creates an HTTP-only owner cookie. Then follow:
+Browse `exercises/module5/completed/unittests/OrderingMcpContractTests.cs`, `OrderingContractTests.cs` and `AgUiOrderingApprovalTests.cs`. They cover the MCP quote/submit/retry contract and approval behavior without requiring a live model.
 
-- `exercises/module5/completed/frontend/ClientApp/signalr-chat.js`, which keeps a conversation ID in `sessionStorage`, connects to `/chatHub`, and handles the `NewResponse`, `ReceiveMessagePart`, and `ResponseDone` events;
-- `exercises/module5/completed/frontend/Services/AI/ChatHub.cs`, which validates the conversation ID, selects a conversation for the authenticated subject or anonymous owner, creates an `AgentSession`, and streams response text back to the caller; and
-- `exercises/module5/completed/frontend/Services/AI/ConversationStore.cs`, which keys sessions by owner and conversation and uses a turn lock to prevent overlapping runs from mutating the same session.
-
-Consider why the connection ID is not used as the conversation identity: it can change when a browser reconnects. Also note the boundary of this sample: `ConversationStore` is in process memory, so a production multi-instance deployment would need shared, user-scoped storage and a retention policy.
-
-## 6. See what the tests protect
-
-Browse `exercises/module5/completed/unittests/FrontendAgentContractTests.cs` and `exercises/module5/completed/unittests/CatalogToolContractTests.cs`. The frontend test uses a recording chat client and test SignalR clients to check that a reconnecting owner retains their conversation, another owner does not see that history, and streamed events arrive in order. The catalog tests cover tool contracts without requiring a live model.
-
-These are tests of the reference implementation. The tour does not require copying tests or changing the solution.
-
-## 7. Run the application and observe
-
-If you have the workshop model credentials, start the completed application from the repository root:
-
-```pwsh
-dotnet run --project ./exercises/module5/completed/AppHost/AppHost.csproj
-```
-
-In the Aspire dashboard, wait for the services to start and open the **Web UI** endpoint. Select **Chat** and try:
-
-```text
-Which artists are in the catalog?
-```
-
-```text
-Are there any concerts in Chicago?
-```
-
-Then ask a follow-up that depends on the previous answer. Observe the streaming response in the browser, and open the **devui** resource to inspect the registered `GloboTicketAssistant`. Catalog dates and seeded data can change, so use events and locations shown by the running application rather than assuming fixed values.
+With model credentials configured, run the AppHost using the commands in the [Module 5 README](https://github.com/XpiritCommunityEvents/HOLAgentFramework/blob/main/exercises/module5/README.md). In Chat Support, ask to find tickets for an artist in a city within a budget and place the simulated order after approval. Use a catalog result, review the displayed quote, reject once, then request and approve a new quote. You can also use the AppHost's MCP Inspector links to explore the catalog and ordering servers directly.
 
 ## Finish the tour
 
-Trace the full request once more: Aspire supplies configuration and service endpoints; the frontend discovers catalog MCP tools and gives them to one Agent Framework agent; SignalR sends that agent's streamed updates to the browser; and the in-memory conversation store preserves history while separating owners. Stop the AppHost when you are finished.
+The full path is: Aspire supplies service configuration; the frontend discovers tools from the catalog and ordering MCP servers; one Agent Framework agent uses those tools; and an explicit client approval gates simulated order submission. The sample app does not implement any authentication.
