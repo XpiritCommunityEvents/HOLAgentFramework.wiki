@@ -4,7 +4,7 @@ In this lab, you explore and build **Agent Loops** using Microsoft Agent Framewo
 
 **Goal:** Understand how `LoopAgent` and `LoopEvaluator` work together, observe the interaction challenges in agent loops, and equip your agent with structured input tools and instructions to complete an end-to-end booking workflow.
 
-> 👉🏻 Start from the transportation-agent starter in `exercises/module4/start`. The `LoopAgent` reference solution is `exercises/module4/completed/exercise-01` (and demonstrated in `demos/module-04/demo01`).
+> 👉🏻 Start from the transportation-agent starter in `exercises/module4/start`. The `LoopAgent` reference solution is `exercises/module4/completed/exercise-01`; `demos/module-04/demo02` demonstrates the intermediate steps, while demo01 is the single-shot baseline.
 
 The transportation agent and evaluator use the OpenAI Responses API directly to create `AIAgent` instances. The configured Azure endpoint is the resource root; client construction appends `/openai/v1/`. Keep `OPENAI001` suppression file-scoped in each file that calls `GetResponsesClient()`.
 
@@ -40,12 +40,12 @@ dotnet run --project module-04-agentic.csproj
 ```
 
 ### 🔍 What happened?
-The agent calls `GetAvailableRides`, finds 3 ride options, and ends its output with a question like:
+The agent may call `GetAvailableRides` and end its output with a question like:
 > *"Which option would you like me to book?"*
 
 Because `RunAsync` is a single turn, the program immediately terminates. The agent never actually books the ride, and the goal is **not completed**.
 
-The starter's transportation agent uses the OpenAI Responses API directly. In `CreateTransportationAgent`, the client setup follows this pattern; keep the existing booking tools and instructions in `ChatOptions`:
+The starter's transportation agent uses the OpenAI Responses API directly. In `CreateTransportationAgent`, the client setup follows this pattern; keep the existing booking tools and instructions:
 
 ```csharp
 #pragma warning disable OPENAI001
@@ -56,21 +56,11 @@ AIAgent agent = new OpenAI.OpenAIClient(
         Endpoint = new Uri(new Uri(endpoint), "openai/v1/")
     })
     .GetResponsesClient()
-    .AsAIAgent(
-        options: new ChatClientAgentOptions
-        {
-            Name = "TransportationAgent",
-            ChatOptions = new ChatOptions
-            {
-                Instructions = instructions,
-                Tools = tools
-            }
-        },
-        model: model);
+    .AsAIAgent(model: model, instructions: instructions, tools: tools, name: "TransportationAgent");
 #pragma warning restore OPENAI001
 ```
 
-`ResponsesClient.AsAIAgent` takes the deployment name separately from the agent options. The resource-root endpoint gets `/openai/v1/` appended in the client options.
+The resource-root endpoint gets `/openai/v1/` appended in the client options.
 
 ---
 
@@ -99,105 +89,78 @@ And at the bottom of the file:
 Create a new file `BookingEvaluator.cs` that inherits from `LoopEvaluator`:
 
 ```csharp
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.Extensions.AI;
-using Microsoft.Agents.AI;
-using Microsoft.Extensions.Configuration;
 using System.ClientModel;
+using System.Text.Json;
+using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Configuration;
+using OpenAI.Responses;
+
+#pragma warning disable OPENAI001 // The pinned SDK marks the Responses API as experimental.
+#pragma warning disable MAAI001 // Loop APIs are experimental.
 
 namespace ModuleAgent;
 
-#pragma warning disable OPENAI001
-#pragma warning disable MAAI001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
-
 public class BookingEvaluator : LoopEvaluator
 {
-    private readonly AIAgent _EvaluatorAgent;
-    private readonly string _instructions;
-    private readonly string _feedbackMessageTemplate;
+    private const string Instructions =
+        "You evaluate the agent's latest response to the customer's request. " +
+        "The task is complete only when a ride has been booked or the customer cancels. " +
+        "Set 'answered' to true if the task is complete, otherwise false. " +
+        "When false, use 'gapAnalysis' to explain what remains. " +
+        "If structured output is unavailable, respond with VERDICT: DONE or VERDICT: MORE.";
 
-    public const string DefaultInstructions =
-        "You are an evaluator. You are given the agent's latest response. " +
-        "Decide whether the agent has fully completed his task of making a booking for the customer. " +
-        "Set 'answered' to true if the request has been fully addressed, or false if more work is still required. " +
-        "When 'answered' is false, use 'gapAnalysis' to explain what is still missing or what work remains. " +
-        "If you cannot return structured output, reply with " + DoneVerdictMarker + " when the request has been fully " +
-        "addressed, or " + MoreVerdictMarker + " when more work is still required." +
-        CriteriaPlaceholder;
-
-    public const string DoneVerdictMarker = "VERDICT: DONE";
-    public const string MoreVerdictMarker = "VERDICT: MORE";
-    public const string CriteriaPlaceholder = "{criteria}";
-    public const string GapAnalysisPlaceholder = "{gap_analysis}";
-
-    public const string DefaultFeedbackMessageTemplate =
-        "Your previous response did not fully address the original request. " +
-        "The following is still missing or incomplete: " + GapAnalysisPlaceholder + " " +
-        "Please continue and fully address the original request.";
-
-    private const string UnknownGapAnalysis = "<unknown>";
+    private readonly AIAgent _evaluatorAgent;
 
     public BookingEvaluator(IConfiguration config)
     {
         var model = config["OpenAI:Model"] ?? throw new InvalidOperationException("OpenAI:Model is not configured.");
-        var endpoint = config["OpenAI:EndPoint"] ?? throw new InvalidOperationException("OpenAI:EndPoint is not configured.");
+        var endpoint = config["OpenAI:Endpoint"] ?? throw new InvalidOperationException("OpenAI:Endpoint is not configured.");
         var token = config["OpenAI:ApiKey"] ?? throw new InvalidOperationException("OpenAI:ApiKey is not configured.");
-        _instructions = DefaultInstructions;
-        _feedbackMessageTemplate = DefaultFeedbackMessageTemplate;
 
-        _EvaluatorAgent = new OpenAI.OpenAIClient(
+        _evaluatorAgent = new OpenAI.OpenAIClient(
             new ApiKeyCredential(token),
-            new OpenAI.OpenAIClientOptions
-            {
-                Endpoint = new Uri(new Uri(endpoint), "openai/v1/")
-            })
+            new OpenAI.OpenAIClientOptions { Endpoint = new Uri(new Uri(endpoint), "openai/v1/") })
             .GetResponsesClient()
-            .AsAIAgent(
-                options: new ChatClientAgentOptions
-                {
-                    Name = "BookingEvaluator",
-                    ChatOptions = new ChatOptions
-                    {
-                        Instructions = _instructions
-                    }
-                },
-                model: model);
+            .AsAIAgent(model: model, instructions: Instructions, name: "BookingEvaluator");
     }
+
+    internal BookingEvaluator(AIAgent evaluatorAgent) => _evaluatorAgent = evaluatorAgent;
 
     public override async ValueTask<LoopEvaluation> EvaluateAsync(LoopContext context, CancellationToken cancellationToken = default)
     {
-        bool answered;
-        string gapAnalysis = UnknownGapAnalysis;
-        AgentResponse<EvalVerdict> response = await this._EvaluatorAgent
-            .RunAsync<EvalVerdict>(context.LastResponse.Text, cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
-
-        EvalVerdict? verdict = response.Result;
-        if (verdict is not null)
-        {
-            answered = verdict.Answered;
-            if (!string.IsNullOrWhiteSpace(verdict.GapAnalysis))
-            {
-                gapAnalysis = verdict.GapAnalysis;
-            }
-        }
-        else
-        {
-            // Fallback for models not supporting structured output
-            string text = response.Text.ToUpperInvariant();
-            answered = !text.Contains(MoreVerdictMarker) && text.Contains(DoneVerdictMarker);
-        }
-
-        if (answered)
+        // A pending approval must reach the caller, even when the response has no text.
+        if (context.LastResponse.Messages.SelectMany(message => message.Contents)
+            .OfType<ToolApprovalRequestContent>().Any())
         {
             return LoopEvaluation.Stop();
         }
 
-        string feedback = this._feedbackMessageTemplate.Replace(GapAnalysisPlaceholder, gapAnalysis);
-        return LoopEvaluation.Continue(feedback);
+        if (string.IsNullOrWhiteSpace(context.LastResponse.Text))
+        {
+            return LoopEvaluation.Continue("The response was empty. Continue working on the booking.");
+        }
+
+        var response = await _evaluatorAgent.RunAsync<EvalVerdict>(
+            context.LastResponse.Text, cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        EvalVerdict? verdict = null;
+        try
+        {
+            verdict = response.Result;
+        }
+        catch (JsonException)
+        {
+            // Some providers return a marker instead of the requested JSON.
+        }
+
+        bool answered = verdict?.Answered ??
+            (!response.Text.Contains("VERDICT: MORE", StringComparison.OrdinalIgnoreCase) &&
+             response.Text.Contains("VERDICT: DONE", StringComparison.OrdinalIgnoreCase));
+
+        return answered
+            ? LoopEvaluation.Stop()
+            : LoopEvaluation.Continue($"The booking is incomplete: {verdict?.GapAnalysis ?? "<unknown>"}. Please continue.");
     }
 
     private class EvalVerdict
@@ -207,13 +170,15 @@ public class BookingEvaluator : LoopEvaluator
     }
 }
 
-#pragma warning restore MAAI001 // Type is for evaluation purposes only and is subject to change or removal in future updates. Suppress this diagnostic to proceed.
+#pragma warning restore MAAI001
 #pragma warning restore OPENAI001
 ```
 
 - `BookingEvaluator` calls an LLM as a separate judge to inspect `context.LastResponse.Text`.
+- A pending tool approval stops the current loop so the caller can respond; an empty response without an approval continues the loop. Invalid JSON falls back to explicit verdict markers; ambiguous output continues.
 - `LoopEvaluation.Stop()` stops the loop once the task is finished.
 - `LoopEvaluation.Continue(feedback)` instructs the loop to keep going and passes feedback describing what is still missing.
+- This is a teaching example, not proof of a booking: the judge sees the latest response text rather than verified booking state.
 
 ---
 
@@ -325,8 +290,8 @@ var instructions = """
     You always suggest 3 options with different price ranges.
     
     Never ask the user a question as plain text: nobody reads it. Whenever you need information from
-    the user, call the AskForUserInput function and wait for its result. Booking functions request
-    approval on their own, so call them directly instead of asking for permission in text first.
+    the user, call the AskForUserInput function and wait for its result. Confirm the selected ride
+    with the user through AskForUserInput before calling BookARide.
 
     ##Exit condition: 
     The agent should exit once a ride has been successfully booked or the user cancels the process.
@@ -351,10 +316,10 @@ dotnet run --project module-04-agentic.csproj
 
 ### 🎯 Expected interactive flow:
 1. The agent searches for available rides using `GetAvailableRides`.
-2. Instead of printing plain text and stopping, it calls `AskForUserInput` and prints the 3 ride options to your console.
+2. Instead of printing plain text and stopping, it calls `AskForUserInput` and presents the available ride options. The sample data currently contains one Seattle ride, despite the prompt asking for three; do not invent alternatives.
 3. The console pauses and waits for your input. Type your choice (e.g., `Option 1` or `UberX`) and press **Enter**.
 4. The agent receives your selection via the tool result and calls `BookARide`.
-5. The `BookingEvaluator` evaluates the updated turn, detects that `BookARide` succeeded, and returns `LoopEvaluation.Stop()`.
+5. The `BookingEvaluator` judges the agent's response reporting the booking and returns `LoopEvaluation.Stop()`.
 6. The loop finishes cleanly with the ride confirmed!
 
 ---

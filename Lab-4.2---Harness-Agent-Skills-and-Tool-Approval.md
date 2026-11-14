@@ -253,13 +253,20 @@ a ticket. Use convert_pdf_to_images.py only after extract_text.py reports no tex
 only when the required image/OCR dependencies are available. Never guess document contents.
 
 You are done the moment both a hotel and a ride have been successfully booked or when the user
-cancels the process.
+cancels the process. In each response, summarize the current status of both bookings.
 """;
 ```
 
 This spells out the exact skill call (`run_skill_script` + `scripts/extract_text.py`) so the model doesn't try the wrong script, and raises the exit condition to "both a hotel and a ride booked".
 
-> 💡 The `BookingEvaluator` instructions also gained one sentence in the completed sample: it now treats the agent as "answered" when it's genuinely blocked waiting on the user (e.g. an approval decision), so the loop doesn't spin re-asking the same question.
+Update `BookingEvaluator.Instructions` to require **both** a hotel and a ride, and add the blocked-user condition:
+
+```csharp
+"The task is complete only when both a hotel and a ride have been booked or the customer cancels. " +
+"Also set 'answered' to true when the agent is waiting for information only the customer can provide. " +
+```
+
+The evaluator already returns `Stop()` for actual `ToolApprovalRequestContent` before judging text, including textless approval responses. That yields control to the caller; it does not mean the booking is complete. For ordinary text, the blocked-user instruction prevents the loop from repeatedly asking a question that only the caller can answer.
 
 ---
 
@@ -330,7 +337,7 @@ private static List<ChatMessage> CollectUserReply(AgentResponse response)
 ```
 
 - If the latest response contains one or more `ToolApprovalRequestContent` items (from the `ApprovalRequiredAIFunction`s in Step 4), it prompts `y/n` for each and sends back an approval/denial via `request.CreateResponse(...)`.
-- Otherwise, it falls back to the normal `AskForUserInput` flow: print a `you>` prompt and read free text.
+- Otherwise, it prints a `you>` prompt and reads free text for a new turn. This is separate from the `AskForUserInput` tool, which reads input during a run.
 - An empty list return value ends the outer `while` loop in `LetAgentFindRideAndHotel`.
 
 ---
