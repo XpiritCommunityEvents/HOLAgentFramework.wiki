@@ -4,7 +4,7 @@ In this lab, you will implement the Agent Skills integration so a skill can work
 
 Continue from the previous lab. The starter project already contains `PdfSkillSupport.cs`, the PDF skill instructions, and the Python scripts. Do not recreate those files. The completed state is `exercises/module2/completed/exercise-03`.
 
-The agent continues to use the OpenAI Responses API directly, as configured in Lab 2.1. Skills and function tools in this lab are Agent Framework features; they do not require replacing the model client.
+The agent continues to be created from the `responsesClient` of the OpenAI Responses API, as configured in Lab 2.1. Skills and function tools in this lab are Agent Framework features; they do not require replacing the model client.
 
 ## Inspect the PDF skill
 
@@ -29,7 +29,14 @@ For example, the list should still contain the tools from Lab 2.2 and now includ
 ```csharp
 List<AITool> tools =
 [
-    // Existing discount and approval tools...
+    AIFunctionFactory.Create(
+        discountTools.GetDiscountCode,
+        DiscountTools.ToolName,
+        "Generate a discount code for the signed-in user."),
+    new ApprovalRequiredAIFunction(AIFunctionFactory.Create(
+        GetCurrentUtcTime,
+        "get_current_utc_time",
+        "Get the current date and time in UTC.")),
     AIFunctionFactory.Create(PdfSkillSupport.DownloadFile)
 ];
 ```
@@ -42,7 +49,7 @@ Notice the pattern: `DownloadFile` is registered exactly like the tools in Lab 2
 
 **Goal:** Register the PDF skill itself with the agent, and control how much the skill is allowed to do without asking for permission first.
 
-Underneath the tools registration, create an `AgentSkillsProvider` with the following settings:
+Underneath the `tools` list (and before the agent is created), create an `AgentSkillsProvider` with the following settings:
 
 ```csharp
 var skillsPath = Path.Combine(AppContext.BaseDirectory, "skills");
@@ -64,19 +71,13 @@ using var skillsProvider = new AgentSkillsProvider(
 - `IncludeDetailedErrors = true` surfaces the underlying error (for example, a missing Python package) instead of a generic failure message, which is helpful while you are debugging the integration.
 - `scriptRunner: PdfSkillSupport.RunPythonScriptAsync` tells the provider *how* to actually execute a skill's scripts — in this case, by shelling out to Python using the logic already implemented in `PdfSkillSupport.cs`.
 
-Add it in `ChatClientAgentOptions.AIContextProviders`:
+Add it in `ChatClientAgentOptions.AIContextProviders`, next to `Name`:
 
 ```csharp
-AIContextProviders =
-[
-    new MyContextProvider(),
-    skillsProvider
-],
+AIContextProviders = [skillsProvider],
 ```
 
-Multiple context providers can be combined in this list; each one contributes its own instructions and messages (or, in the skills provider's case, the ability to load and run skills) to every agent run.
-
-> 💡 Note: the `MyContextProvider` can be removed if you're getting annoyed by the Pirate talk.
+Multiple context providers can be combined in this list; each one contributes its own instructions and messages (or, in the skills provider's case, the ability to load and run skills) to every agent run. The completed exercise registers only `skillsProvider`; if you still have `new MyContextProvider()` from Lab 2.1 in the list, remove it (or keep it if you like the pirate talk).
 
 In the snippet above, skill Loading approval remains enabled, while the sample code allows the trusted skill scripts and resources to run without an extra prompt. Detailed errors make missing Python dependencies or script failures visible.
 
@@ -85,7 +86,7 @@ The PDF skill uses Python scripts to actually do the work. The Devcontainer has 
 
 Execute these lines in the same terminal window to ensure the packages are installed and added to the PATH.
 
-```
+```pwsh
 python3 -m venv /home/vscode/.venv
 /home/vscode/.venv/bin/python -m pip install --upgrade pip
 /home/vscode/.venv/bin/python -m pip install pypdf pdfplumber

@@ -4,37 +4,32 @@ In this lab, you will replace a one-shot model call with an Agent Framework agen
 
 The starter project is `exercises/module2/start`. It already contains the application setup and several support files used by later steps, including `AgentResponseHelper.cs`, `TicketSummary.cs`, `UserSessionContext.cs`, `PdfSkillSupport.cs`, and the `skills` folder. Do not recreate those supplied files. Add your work to `Program.cs` and create only the new `MyContextProvider.cs` file shown below; use `exercises/module2/completed/exercise-01` to compare the finished result.
 
-The exercise starter uses the OpenAI Responses API directly to create its `AIAgent`. Its configured endpoint is the full `/openai/v1/` base URL. Keep the `OPENAI001` warning suppression file-scoped in `Program.cs` as required by the pinned OpenAI SDK. The separate Module 2 `demo01` intentionally remains a Chat Completions example.
+The exercise starter uses the OpenAI Responses API directly. `Program.cs` already loads the configuration, creates the `OpenAIClient` (the configured endpoint is the full `/openai/v1/` base URL) and exposes a `responsesClient` variable. The `OPENAI001` warning suppression at the top of `Program.cs` is required by the pinned OpenAI SDK; leave it in place. The separate Module 2 `demo01` intentionally remains a Chat Completions example.
 
 ## Create an agent
 
 **Goal:** Create an `AIAgent` from the OpenAI Responses client, so the framework — not you — takes care of message history, tool/skill loading, and consistent instructions across every call.
 
-In `Program.cs`, configure the Responses client and replace the `// implement the lab exercise here` comment with the agent definition below. `model` and `endpoint` are read from the existing configuration, and `endpoint` includes `/openai/v1/`. Keep `#pragma warning disable OPENAI001` at the top of the file and restore it at the end.
+In `Program.cs`, replace the `// implement the lab exercise here` comment with the agent definition below. `model` is read from the existing configuration and `responsesClient` is already defined in the starter.
 
 ```csharp
-AIAgent agent = new OpenAI.OpenAIClient(
-        new ApiKeyCredential(apiKey),
-        new OpenAI.OpenAIClientOptions { Endpoint = new Uri(endpoint) })
-    .GetResponsesClient()
-    .AsAIAgent(
-        options: new ChatClientAgentOptions
+AIAgent agent = responsesClient
+    .AsAIAgent(new ChatClientAgentOptions
+    {
+        Name = "GloboTicketAssistant",
+        ChatOptions = new ChatOptions
         {
-            Name = "GloboTicketAssistant",
-            ChatOptions = new ChatOptions
-            {
-                Instructions = """
-                    You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
-                    Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that
-                    you don't know the answer based on your knowledge.
-                    Load an available skill when its description matches the user's request.
-                    """
-            }
-        },
-        model: model);
+            Instructions = """
+                You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
+                Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that
+                you don't know the answer based on your knowledge.
+                Load an available skill when its description matches the user's request.
+                """,
+        }
+    }, model: model);
 ```
 
-- `GetResponsesClient()` selects the Responses API, then `AsAIAgent(...)` creates an `AIAgent` directly from that client with the configured deployment name.
+- `responsesClient` (created in the starter with `openAIClient.GetResponsesClient()`) selects the Responses API, and `AsAIAgent(...)` creates an `AIAgent` directly from that client with the configured deployment name.
 - `Name` identifies the agent; it is useful for logging and for scenarios with multiple agents.
 - `Instructions` is the agent's persona and set of ground rules. Unlike a one-off system message, it is attached to the agent itself, so it applies to every run without you having to repeat it.
 - The last line of the instructions ("Load an available skill...") is what lets the agent pick up the skills already provided in the `skills` folder when a user's request matches one.
@@ -84,21 +79,17 @@ The same `AgentSession` is passed to both calls, so the agent can use the earlie
 
 **Goal:** Tune how a specific run generates text — without touching the agent's persistent definition from the previous step.
 
-Before the loop, create run-specific options:
+Before the loop, create run-specific options (the `OpenAI.Responses` namespace is already imported in the starter, which provides `ReasoningEffort`):
 
 ```csharp
 var runOptions = new ChatClientAgentRunOptions(new ChatOptions
 {
-    TopP = 0.5f,
-    TopK = 40,
-    Temperature = 0f,
-    FrequencyPenalty = 0.5f,
+    Reasoning = new() { Effort = ReasoningEffort.Medium },
     MaxOutputTokens = 500
 });
 ```
 
-- `Temperature` and `TopP`/`TopK` control randomness and diversity of the generated text; setting `Temperature = 0f` here makes responses more deterministic, which is useful while testing.
-- `FrequencyPenalty` discourages the model from repeating the same words too often.
+- `Reasoning.Effort` controls how much reasoning the model spends on a response; `ReasoningEffort.Medium` is a balanced setting for this lab.
 - `MaxOutputTokens` caps the length of the response, the same idea as `max_tokens` in Lab 1.2, just expressed through the strongly-typed `ChatOptions` object instead of a raw JSON field.
 
 Pass `runOptions` to the call:
@@ -146,21 +137,15 @@ using Microsoft.Extensions.AI;
 
 namespace AgentFramework101;
 
-internal sealed class MyContextProvider : AIContextProvider
+internal class MyContextProvider: AIContextProvider
 {
-    protected override ValueTask<AIContext> ProvideAIContextAsync(
-        InvokingContext context,
-        CancellationToken cancellationToken = default)
+    protected override ValueTask<AIContext> ProvideAIContextAsync(InvokingContext context, CancellationToken cancellationToken = default)
     {
-        var aiContext = new AIContext
+        var aiContext = new AIContext()
         {
             Instructions = "Always answer like you are a pirate. Arrr.",
-            Messages =
-            [
-                new ChatMessage(ChatRole.User, "My favorite genre is rock music.")
-            ]
+            Messages = [new ChatMessage(ChatRole.User, "My favorite genre is rock music.")]
         };
-
         return ValueTask.FromResult(aiContext);
     }
 }
@@ -171,7 +156,7 @@ internal sealed class MyContextProvider : AIContextProvider
 - `ProvideAIContextAsync` returns an `AIContext` object. Here it adds an extra `Instructions` string (layered on top of the agent's own instructions) and an extra `ChatMessage`, as if the user had said it themselves.
 - In a real application this is where you would look up things like the signed-in user's name, order history, or preferences (see `UserSessionContext.cs`) and feed them into the conversation dynamically, instead of writing them into a static prompt.
 
-Register it by adding `AIContextProviders` to `ChatClientAgentOptions`:in the creation of the AI Agent.
+Register it by adding `AIContextProviders` to `ChatClientAgentOptions` in the creation of the AI agent, next to `Name`.
 
 ```csharp
 AIContextProviders = [new MyContextProvider()],

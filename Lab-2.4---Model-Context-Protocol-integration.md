@@ -4,7 +4,7 @@ Model Context Protocol (MCP) servers expose tools through a standard protocol. B
 
 Continue from the previous lab. The completed state is `exercises/module2/completed/exercise-04`.
 
-The agent continues to use the OpenAI Responses API directly, as configured in Lab 2.1. The local and remote MCP tools are added through Agent Framework's tool abstractions; the GitHub MCP server itself is independent of the model API.
+The agent continues to be created from the `responsesClient` of the OpenAI Responses API, as configured in Lab 2.1. The local and remote MCP tools are added through Agent Framework's tool abstractions; the GitHub MCP server itself is independent of the model API.
 
 ## Set up authentication
 
@@ -39,7 +39,7 @@ Do not paste the token into `appsettings.json`, `Program.cs`, or the wiki.
 
 ## Connect the GitHub MCP server
 
-The exercise project already references `ModelContextProtocol.Core`. If you are wiring this into another project, add it with:
+The `exercises/module2/start` project does not reference `ModelContextProtocol.Core` yet (the completed `exercise-04` project does). Add it to your project (the version is managed centrally in `Directory.Packages.props`):
 
 ```pwsh
 dotnet add package ModelContextProtocol.Core
@@ -51,12 +51,11 @@ Add this using directive to `Program.cs`:
 using ModelContextProtocol.Client;
 ```
 
-Underneath the creation of the Tools list, add the MCPClient. Read the secret and create the client after the existing local tools have been created:
+Underneath the creation of the `tools` list (and before the agent is created), add the MCP client. Read the secret and create the client after the existing local tools have been created:
 
 ```csharp
 var githubToken = configuration["GitHubToken"]
-    ?? throw new InvalidOperationException(
-        "Set GitHubToken in user secrets.");
+    ?? throw new InvalidOperationException("Set GitHubToken in user secrets.");
 
 await using McpClient mcpClient = await McpClient.CreateAsync(
     new HttpClientTransport(new HttpClientTransportOptions
@@ -78,7 +77,7 @@ tools.AddRange(await mcpClient.ListToolsAsync());
 
 `McpClientTool` is already an `AITool`, so no plugin conversion is needed. Keep the MCP client alive for the duration of the chat loop with `await using`.
 
-Add this sentence to the agent instructions:
+Optionally, add this sentence to the agent instructions (it is not part of the completed project, but helps the model prefer the GitHub tools):
 
 ```text
 Use the GitHub tools for repository and issue requests when they are relevant.

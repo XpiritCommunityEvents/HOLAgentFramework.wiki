@@ -4,7 +4,9 @@ In this lab, you will give the GloboTicket agent application functions it can ca
 
 Continue from the project in `exercises/module2/start`. The starter project contains the skills, `UserSessionContext.cs`, and other support code from the earlier steps. Use those supplied classes; do not recreate them. You need to add `DiscountTools.cs`, implement `AnonymousUserFilter.cs`, and update `Program.cs`. The completed state is `exercises/module2/completed/exercise-02`.
 
-The exercise starter continues to create its `AIAgent` directly from the OpenAI Responses client, using the full `/openai/v1/` endpoint configured in Lab 2.1. Preserve the file-scoped `OPENAI001` suppression; the tool, middleware, and approval patterns in this lab are provider-neutral.
+Continue with the `Program.cs` you built in Lab 2.1 (or copy `exercises/module2/completed/exercise-01`). The agent is created from the `responsesClient` defined in the starter, and the `OPENAI001` suppression at the top of the file must stay in place; the tool, middleware, and approval patterns in this lab are provider-neutral.
+
+The completed exercise no longer uses `MyContextProvider` (the pirate persona) or the `runOptions` from Lab 2.1. Remove the `AIContextProviders = [new MyContextProvider()]` line from the agent options and the `runOptions` variable so the agent answers normally; you may keep `MyContextProvider.cs` in the project, it is simply no longer registered.
 
 ## Add a discount-code tool
 
@@ -34,6 +36,7 @@ public sealed class DiscountTools(UserSessionContext userContext)
     [Description("Generate a GloboTicket discount code for the signed-in user.")]
     public string GetDiscountCode()
     {
+        // Anonymous calls never reach the tool because middleware blocks them.
         var userName = userContext.UserId!;
         var prefix = userName[..Math.Min(4, userName.Length)].ToUpperInvariant();
         var code = $"{prefix}{Random.Shared.Next(1000, 9999)}";
@@ -47,10 +50,16 @@ public sealed class DiscountTools(UserSessionContext userContext)
 - The `[Description(...)]` attribute is not just documentation: the Agent Framework reads it and sends it to the model as part of the function's schema, so the model knows *when* it is appropriate to call this function.
 - `GetDiscountCode()` is plain C# — no framework code inside it. It builds a pseudo-random code from the user's name, so it also demonstrates that the function has access to application state (the signed-in user) that the model itself does not have.
 
-In `Program.cs`, after reading the model, endpoint, and API key from configuration, create the tool:
+In `Program.cs`, after `var responsesClient = ...` and before the agent is created, create the user context and the tool:
 
 ```csharp
+// Fake user context for demonstration purposes. Set the Application:UserId in appsettings.json or your environment.
 var userContext = new UserSessionContext(configuration["Application:UserId"]?.Trim());
+
+Console.WriteLine(userContext.IsAuthenticated
+    ? $"Signed in as {userContext.UserId}."
+    : "Not signed in; discount requests will be blocked.");
+
 var discountTools = new DiscountTools(userContext);
 
 List<AITool> tools =
@@ -71,9 +80,9 @@ Now run the application and ask for a discount code to see the tool in action.
 dotnet run
 ```
 
-Now that you run the application, the program makes something up about a discount code, becuase it does not know how to generate one (It still does this in pirate talk). We should let the agent give a tool to generate a Discount Code.
+If you run the application now and ask for a discount code, the agent makes something up, because it does not know how to generate one. We should give the agent the tool to generate a discount code.
 
-Add the list to the existing `ChatOptions` (after Instructions):
+Add the list to the existing `ChatOptions` (after `Instructions`, adding a comma after the closing `"""`):
 
 ```csharp
 Tools = tools
@@ -90,7 +99,7 @@ Can I have a discount code?
 The model should discover the function from its name, description, and generated parameter schema. Behind the scenes, the model decides on its own that this request matches the `get_globoticket_discount_code` tool, the Agent Framework invokes your C# method for you, and the returned string is fed back into the conversation as the tool's result. You will get back something like.
 
 ```
-Arrr, matey! Here's yer discount code fer GloboTicket: **GLOBO-STUD5217**. Use it wisely, and enjoy some rockin' tunes!
+Sure! Here's your GloboTicket discount code: **GLOBO-STUD5217**. Enjoy the show!
 ```
 
 ## Block anonymous calls with middleware
@@ -134,29 +143,26 @@ Before you create the agent, create an instance of the filter in `Program.cs`:
 var anonymousUserFilter = new AnonymousUserFilter(userContext);
 ```
 
-Build the agent through the middleware builder. Start with the OpenAI Responses client configured in Lab 2.1, create the agent, and append the middleware builder:
+Update the agent creation so the middleware is appended after `AsAIAgent(...)`:
 
 ```csharp
-AIAgent agent = new OpenAI.OpenAIClient(
-        new ApiKeyCredential(apiKey),
-        new OpenAI.OpenAIClientOptions { Endpoint = new Uri(endpoint) })
-    .GetResponsesClient()
-    .AsAIAgent(
-        options: new ChatClientAgentOptions
+AIAgent agent = responsesClient
+    .AsAIAgent(new ChatClientAgentOptions
+    {
+        Name = "GloboTicketAssistant",
+        ChatOptions = new ChatOptions
         {
-            Name = "GloboTicketAssistant",
-            ChatOptions = new ChatOptions
-            {
-                Instructions = """
-                    You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
-                    Load an available skill when its description matches the user's request.
-                    """,
-                Tools = tools
-            }
-        },
-        model: model)
+            Instructions = """
+                You are a digital assistant for GloboTicket, a concert ticketing company. You help customers with their ticket purchasing.
+                Tone: warm and friendly, but to the point. Do not make things up when you don't know the answer. Just tell the user that
+                you don't know the answer based on your knowledge.
+                Load an available skill when its description matches the user's request.
+                """,
+            Tools = tools
+        }
+    }, model: model)
     .AsBuilder()
-    .Use(anonymousUserFilter.InvokeAsync)
+        .Use(anonymousUserFilter.InvokeAsync) // Apply the anonymous user filter to each agent turn
     .Build();
 ```
 
@@ -184,70 +190,72 @@ Clear the test identity when finished.
 Add this function at the bottom of `Program.cs`:
 
 ```csharp
+/// <summary>
+/// Tool: current date and time
+/// </summary>
 static string GetCurrentUtcTime() =>
     DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm:ss 'UTC'");
 ```
 
 This is an ordinary local function with no framework code in it — same pattern as `GetDiscountCode`, just without a dependency on `UserSessionContext`.
 
-Add it to the same `tools` list:
+Add it to the same `tools` list, after the discount-code function (add a comma after the existing entry):
 
 ```csharp
-new ApprovalRequiredAIFunction(
+List<AITool> tools =
+[
     AIFunctionFactory.Create(
+        discountTools.GetDiscountCode,
+        DiscountTools.ToolName,
+        "Generate a discount code for the signed-in user."),
+    new ApprovalRequiredAIFunction(AIFunctionFactory.Create(
         GetCurrentUtcTime,
         "get_current_utc_time",
         "Get the current date and time in UTC."))
+];
 ```
 
 - `AIFunctionFactory.Create(...)` builds the `AIFunction` exactly as before.
 - Wrapping it in `ApprovalRequiredAIFunction` changes how the Agent Framework handles the call: instead of invoking the function immediately when the model requests it, the framework pauses and surfaces a `ToolApprovalRequestContent` for your application to act on. The function itself doesn't need to know it requires approval — the wrapper adds that behavior transparently.
 
-Replace the body of the prompt loop with an approval-aware loop:
+Replace the `RunAsync`/`RunStreamingAsync` call in the prompt loop (keep the prompt reading and empty-input check) with an approval-aware loop:
 
 ```csharp
-Console.Write("\n> ");
-string? prompt = Console.ReadLine();
+    ChatMessage message = new(ChatRole.User, prompt);
 
-if (string.IsNullOrWhiteSpace(prompt))
-{
-    continue;
-}
-
-ChatMessage message = new(ChatRole.User, prompt);
-
-while (true)
-{
-    List<ToolApprovalRequestContent> approvalRequests = [];
-
-    await foreach (AgentResponseUpdate update in
-        agent.RunStreamingAsync(message, session))
+    while (true)
     {
-        approvalRequests.AddRange(
-            update.Contents.OfType<ToolApprovalRequestContent>());
-        AgentResponseHelper.HandleResponseUpdate(update);
+        List<ToolApprovalRequestContent> approvalRequests = [];
+
+        await foreach (AgentResponseUpdate update in
+            agent.RunStreamingAsync(message, session))
+        {
+            approvalRequests.AddRange(
+                update.Contents.OfType<ToolApprovalRequestContent>());
+            AgentResponseHelper.HandleResponseUpdate(update);
+        }
+
+        Console.WriteLine();
+
+        if (approvalRequests.Count == 0)
+        {
+            break;
+        }
+
+        List<AIContent> responses = [];
+        foreach (var approvalRequest in approvalRequests)
+        {
+            Console.Write(
+                $"Approve tool call {approvalRequest.ToolCall.CallId}? [y/N] ");
+            var approved = string.Equals(
+                Console.ReadLine(),
+                "y",
+                StringComparison.OrdinalIgnoreCase);
+            responses.Add(approvalRequest.CreateResponse(approved, null));
+        }
+
+        message = new ChatMessage(ChatRole.User, responses);
     }
-
-    Console.WriteLine();
-
-    if (approvalRequests.Count == 0)
-    {
-        break;
-    }
-
-    List<AIContent> responses = [];
-    foreach (var approvalRequest in approvalRequests)
-    {
-        Console.Write(
-            $"Approve tool call {approvalRequest.ToolCall.CallId}? [y/N] ");
-        var approved = string.Equals(
-            Console.ReadLine(),
-            "y",
-            StringComparison.OrdinalIgnoreCase);
-        responses.Add(approvalRequest.CreateResponse(approved, null));
-    }
-
-    message = new ChatMessage(ChatRole.User, responses);
 }
 ```
 
