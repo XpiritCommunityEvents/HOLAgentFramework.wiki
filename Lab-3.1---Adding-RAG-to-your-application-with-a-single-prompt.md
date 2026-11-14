@@ -71,6 +71,7 @@ This first version deliberately uses one complete, known document. In the next t
 1. Create a file named `ChatWithRag.cs` in the starter project and add the class below:
 
     ```csharp
+    using System.Reflection;
     using Microsoft.Agents.AI;
     using Microsoft.Extensions.AI;
 

@@ -143,6 +143,7 @@ The vector store itself is recreated each time the application starts. To avoid 
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.VectorData;
     using modulerag;
+    using OpenAI.Responses;
     using System.ClientModel;
     ```
 
@@ -150,7 +151,9 @@ The vector store itself is recreated each time the application starts. To avoid 
 
     ```csharp
     var model = config["OpenAI:Model"] ?? throw new InvalidOperationException("OpenAI:Model is not configured.");
-    var embeddingModel = config["OpenAI:EmbeddingModel"] ?? throw new InvalidOperationException("OpenAI:EmbeddingModel is not configured.");
+
+    var embeddingModel = config["OpenAI:EmbeddingModel"] ?? throw new InvalidOperationException("OpenAI:EmbeddingModel is not configured."); // <-- Add this line
+    
     var endpoint = config["OpenAI:Endpoint"] ?? throw new InvalidOperationException("OpenAI:Endpoint is not configured.");
     var token = config["OpenAI:ApiKey"] ?? throw new InvalidOperationException("OpenAI:ApiKey is not configured.");
     ```

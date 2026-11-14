@@ -64,7 +64,7 @@ you will move the retrieval logic into an `AIContextProvider` that runs as part 
     }
     ```
 
-    This is the key refactor. The provider:
+    The provider:
 
     - reads the latest user message from `context.AIContext.Messages`
     - creates an embedding for that message
