@@ -55,7 +55,7 @@ To connect, return to your personal repository, open the **Code** menu, select t
 ## Running from your own machine
 You can also choose to run the workshop on your own machine in either Visual Studio IDE or Visual Studio Code. In that case, clone the repository to your local machine and open it in your preferred development environment.
 
-For people that never worked with Visual Studio Code before, we created this short [[VS Code Cheatsheet|VS Code Cheatsheet]].
+For people that never worked with Visual Studio Code before, we created this short [[VS Code Cheatsheet|VSCode Cheatsheet]].
 
 Make sure you have installed the following prerequisites on your local machine:
 
