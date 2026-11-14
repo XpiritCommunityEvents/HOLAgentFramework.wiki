@@ -88,17 +88,17 @@ var openAIClient = new OpenAI.OpenAIClient(
         Endpoint = new Uri(new Uri(endpoint), "openai/v1/")
     });
 
-AIAgent agent = openAIClient.GetResponsesClient()
-    .AsAIAgent(
-        options: new ChatClientAgentOptions
+AIAgent agent = openAIClient.GetResponsesClient().AsAIAgent(
+    options: new ChatClientAgentOptions
+    {
+        Name = "GloboTicketAssistant",
+        ChatOptions = new ChatOptions
         {
-            Name = "GloboTicketAssistant",
-            ChatOptions = new ChatOptions
-            {
-                Instructions = prompt
-            }
-        },
-        model: model);
+            Instructions = prompt
+        }
+    },
+    model: model);
+
 ```
 
 This creates an Azure-compatible OpenAI client at the resource's `/openai/v1/` base and uses its Responses client directly to create the `AIAgent`. The image-editing model mentioned in the prompt remains a separate service; this agent only analyzes the provided image.
@@ -146,4 +146,3 @@ Console.WriteLine(result);
    ```
 
 2. You should see the configured model and endpoint printed first, followed by the agent's analysis of the map — a description of concerts and venues in the San Diego area with location details, based on the instructions you gave it in Step 4.
-

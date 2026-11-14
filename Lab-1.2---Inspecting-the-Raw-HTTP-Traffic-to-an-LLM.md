@@ -81,7 +81,7 @@ var requestBody = new
             content = "What is the weather in San Diego?"
         }
     },
-    max_tokens = 500
+    max_completion_tokens = 500
 };
 ```
 
@@ -89,7 +89,7 @@ This anonymous object mirrors the OpenAI-compatible chat-completions schema:
 
 - `model` — which deployment/model to use.
 - `messages` — an array of role/content pairs; `user` here represents the prompt from the caller.
-- `max_tokens` — caps how long the generated response can be.
+- `max_completion_tokens` — caps how long the generated response can be.
 
 ---
 
