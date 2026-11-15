@@ -102,7 +102,7 @@ Run the application and paste a public PDF URL into a prompt, for example:
 ```text
 I have tickets to Martin Garrix. You can find them here:  
 
-https://github.com/vriesmarcel/vslive-2026-vegas-sk/blob/main/CT4EB6AF_mobile_267842.pdf
+https://raw.githubusercontent.com/vriesmarcel/vslive-2026-vegas-sk/main/CT4EB6AF_mobile_267842.pdf
   
 Please inspect the ticket and tell me the artist, venue, date, and ticket number.
 ```
