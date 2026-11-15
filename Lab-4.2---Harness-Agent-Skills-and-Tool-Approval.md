@@ -259,14 +259,36 @@ cancels the process. In each response, summarize the current status of both book
 
 This spells out the exact skill call (`run_skill_script` + `scripts/extract_text.py`) so the model doesn't try the wrong script, and raises the exit condition to "both a hotel and a ride booked".
 
-Update `BookingEvaluator.Instructions` to require **both** a hotel and a ride, and add the blocked-user condition:
+Update `BookingEvaluator.Instructions` and `EvaluateAsync` so the judge sees the evidence needed to determine whether the task is complete. Judging only `context.LastResponse.Text` is not sufficient: successful bookings appear in tool results, while customer replies can be supplied through `AskForUserInput`.
 
 ```csharp
-"The task is complete only when both a hotel and a ride have been booked or the customer cancels. " +
-"Also set 'answered' to true when the agent is waiting for information only the customer can provide. " +
+private const string Instructions =
+    "You are an evaluator for a travel-booking agent. You are given the customer's latest input, the agent's " +
+    "tool activity, and the agent's latest response. The agent's task is to book a hotel room and a ride for " +
+    "the customer. The customer already owns the event tickets; ticket purchases never need to be verified. " +
+    "Set 'answered' to true in any of these cases: " +
+    "(1) the tool activity shows both a hotel room and a ride were booked successfully - treat the booking " +
+    "tools' success results as authoritative and do not demand confirmation numbers, stay dates, receipts, or " +
+    "other details those tools do not return; " +
+    "(2) the customer indicates they are done, satisfied, or wants to stop (for example 'I'm good', 'we are " +
+    "good', 'stop', 'thanks', 'bye'), or cancels the process; " +
+    "(3) the agent is blocked waiting on the customer, for example on an approval decision or information only " +
+    "the customer can supply: looping again would only repeat the same question. " +
+    "Set 'answered' to false only when booking work the agent can still perform on its own remains outstanding. " +
+    "When false, use 'gapAnalysis' to explain what remains. " +
+    "If structured output is unavailable, respond with VERDICT: DONE or VERDICT: MORE.";
 ```
 
-The evaluator already returns `Stop()` for actual `ToolApprovalRequestContent` before judging text, including textless approval responses. That yields control to the caller; it does not mean the booking is complete. For ordinary text, the blocked-user instruction prevents the loop from repeatedly asking a question that only the caller can answer.
+Keep the existing early `ToolApprovalRequestContent` check in `EvaluateAsync`; it returns `Stop()` so the approval request reaches the caller, even when the response has no text. This yields control to the caller; it does not mean the booking is complete.
+
+Pass a formatted evidence message to the evaluator instead of only the latest response text:
+
+```csharp
+var response = await _evaluatorAgent.RunAsync<EvalVerdict>(
+    BuildEvidence(context), cancellationToken: cancellationToken).ConfigureAwait(false);
+```
+
+Add `BuildEvidence` to `BookingEvaluator`. It should include the text from `context.InitialMessages`, the latest response's function calls and results (correlating results to tool names by call ID), and `context.LastResponse.Text`. This lets the judge verify successful `BookRoom` and `BookARide` results and detect customer replies such as cancellation or satisfaction. Continue only when the agent can still perform booking work on its own; stop when it is blocked waiting for the customer rather than looping on the same question. The complete reference implementation is in `exercises/module4/completed/exercise-02/BookingEvaluator.cs`.
 
 ---
 
